@@ -72,6 +72,7 @@ fun AppNavigation(
                 AddTransactionScreen(
                     viewModel = transactionViewModel,
                     transactionToEdit = editingTransaction,
+                    visualStyle = visualStyle,
                     onBack = {
                         editingTransaction = null
                     }
@@ -123,6 +124,7 @@ fun AppNavigation(
 
             AddTransactionScreen(
                 viewModel = transactionViewModel,
+                visualStyle = visualStyle,
                 onBack = { navController.popBackStack() }
             )
         }
