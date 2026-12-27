@@ -1,21 +1,18 @@
 package com.tj.expensetracker.ui.dashboard
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,20 +39,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tj.expensetracker.data.entity.TransactionEntity
 import com.tj.expensetracker.data.model.CategoryConfig
+import com.tj.expensetracker.ui.components.AnimatedPopItem
 import com.tj.expensetracker.ui.components.EmptyStateWidget
 import com.tj.expensetracker.ui.components.FinanceBalanceCard
 import com.tj.expensetracker.ui.components.FinanceSummaryCard
@@ -87,6 +85,22 @@ fun DashboardScreen(
     visualStyle: AppVisualStyle
 ) {
     var transactionToDelete by remember { mutableStateOf<TransactionEntity?>(null) }
+
+    val listState = rememberLazyListState()
+
+    val scrollOffset by remember {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex == 0) {
+                listState.firstVisibleItemScrollOffset.toFloat()
+            } else {
+                600f
+            }
+        }
+    }
+
+    val balanceCardTranslationY = -(scrollOffset * 0.35f).coerceIn(0f, 100f)
+    val balanceCardAlpha = (1f - (scrollOffset / 400f)).coerceIn(0.15f, 1f)
+    val balanceCardScale = (1f - (scrollOffset / 2000f)).coerceIn(0.92f, 1f)
 
     val bankBalance by viewModel.balance.collectAsStateWithLifecycle()
     val filterState by viewModel.transactionFilter.collectAsStateWithLifecycle()
@@ -196,137 +210,151 @@ fun DashboardScreen(
         ) {
             val listContent: @Composable () -> Unit = {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // 1. Balance Card
+                    // 1. Balance Card (Dynamically moves UP and collapses on scroll)
                     item {
-                        FinanceBalanceCard(
-                            currentBalance = currentBalance,
-                            bankBalance = bankBalance,
-                            visualStyle = visualStyle
-                        )
-                    }
-
-                    // 2. Income & Expense Summary Cards
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        Box(
+                            modifier = Modifier.graphicsLayer {
+                                translationY = balanceCardTranslationY
+                                alpha = balanceCardAlpha
+                                scaleX = balanceCardScale
+                                scaleY = balanceCardScale
+                            }
                         ) {
-                            FinanceSummaryCard(
-                                title = "Income",
-                                amount = totalIncome,
-                                isIncome = true,
-                                visualStyle = visualStyle,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            FinanceSummaryCard(
-                                title = "Expense",
-                                amount = totalExpense,
-                                isIncome = false,
-                                visualStyle = visualStyle,
-                                modifier = Modifier.weight(1f)
+                            FinanceBalanceCard(
+                                currentBalance = currentBalance,
+                                bankBalance = bankBalance,
+                                visualStyle = visualStyle
                             )
                         }
                     }
 
-                    // 3. Search & Filter Bar Section
+                    // 2. Income & Expense Summary Cards with Pop Effect
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // Search Field
-                            OutlinedTextField(
-                                value = filterState.searchQuery,
-                                onValueChange = { viewModel.setSearchQuery(it) },
-                                modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("Search category, note, account...") },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Search,
-                                        contentDescription = "Search"
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (filterState.searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear search")
-                                        }
-                                    }
-                                },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-
-                            // Quick Filter Chips Row
+                        AnimatedPopItem {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                // Type Filters
-                                listOf("All", "Expense", "Income").forEach { type ->
-                                    FilterChip(
-                                        selected = filterState.typeFilter == type,
-                                        onClick = { viewModel.setTypeFilter(type) },
-                                        label = { Text(type) }
-                                    )
-                                }
+                                FinanceSummaryCard(
+                                    title = "Income",
+                                    amount = totalIncome,
+                                    isIncome = true,
+                                    visualStyle = visualStyle,
+                                    modifier = Modifier.weight(1f)
+                                )
 
-                                // Category Dropdown Filter Chip
-                                Box {
-                                    FilterChip(
-                                        selected = filterState.categoryFilter != "All",
-                                        onClick = { categoryMenuExpanded = true },
-                                        label = {
-                                            Text(
-                                                if (filterState.categoryFilter == "All") "Category: All"
-                                                else "Category: ${filterState.categoryFilter}"
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Default.FilterList,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
-                                            )
+                                FinanceSummaryCard(
+                                    title = "Expense",
+                                    amount = totalExpense,
+                                    isIncome = false,
+                                    visualStyle = visualStyle,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    // 3. Search & Filter Bar Section with Pop Effect
+                    item {
+                        AnimatedPopItem {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                // Search Field
+                                OutlinedTextField(
+                                    value = filterState.searchQuery,
+                                    onValueChange = { viewModel.setSearchQuery(it) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text("Search category, note, account...") },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Search,
+                                            contentDescription = "Search"
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        if (filterState.searchQuery.isNotEmpty()) {
+                                            IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                                                Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear search")
+                                            }
                                         }
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
                                     )
+                                )
 
-                                    DropdownMenu(
-                                        expanded = categoryMenuExpanded,
-                                        onDismissRequest = { categoryMenuExpanded = false }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text("All Categories") },
-                                            onClick = {
-                                                viewModel.setCategoryFilter("All")
-                                                categoryMenuExpanded = false
+                                // Quick Filter Chips Row
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Type Filters
+                                    listOf("All", "Expense", "Income").forEach { type ->
+                                        FilterChip(
+                                            selected = filterState.typeFilter == type,
+                                            onClick = { viewModel.setTypeFilter(type) },
+                                            label = { Text(type) }
+                                        )
+                                    }
+
+                                    // Category Dropdown Filter Chip
+                                    Box {
+                                        FilterChip(
+                                            selected = filterState.categoryFilter != "All",
+                                            onClick = { categoryMenuExpanded = true },
+                                            label = {
+                                                Text(
+                                                    if (filterState.categoryFilter == "All") "Category: All"
+                                                    else "Category: ${filterState.categoryFilter}"
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.FilterList,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
                                             }
                                         )
-                                        (CategoryConfig.EXPENSE_CATEGORIES + CategoryConfig.INCOME_CATEGORIES).distinct().forEach { cat ->
+
+                                        DropdownMenu(
+                                            expanded = categoryMenuExpanded,
+                                            onDismissRequest = { categoryMenuExpanded = false }
+                                        ) {
                                             DropdownMenuItem(
-                                                text = { Text(cat) },
+                                                text = { Text("All Categories") },
                                                 onClick = {
-                                                    viewModel.setCategoryFilter(cat)
+                                                    viewModel.setCategoryFilter("All")
                                                     categoryMenuExpanded = false
                                                 }
                                             )
+                                            (CategoryConfig.EXPENSE_CATEGORIES + CategoryConfig.INCOME_CATEGORIES).distinct().forEach { cat ->
+                                                DropdownMenuItem(
+                                                    text = { Text(cat) },
+                                                    onClick = {
+                                                        viewModel.setCategoryFilter(cat)
+                                                        categoryMenuExpanded = false
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
-                                }
 
-                                // Reset Filters Action
-                                if (filterState.isFiltered()) {
-                                    TextButton(onClick = { viewModel.resetFilters() }) {
-                                        Text("Reset Filters", color = MaterialTheme.colorScheme.error)
+                                    // Reset Filters Action
+                                    if (filterState.isFiltered()) {
+                                        TextButton(onClick = { viewModel.resetFilters() }) {
+                                            Text("Reset Filters", color = MaterialTheme.colorScheme.error)
+                                        }
                                     }
                                 }
                             }
@@ -419,17 +447,19 @@ fun DashboardScreen(
                                 }
                             }
 
-                            // Day Transactions List
+                            // Day Transactions List with Pop-In Scroll Animation
                             items(
                                 items = dayTransactions,
                                 key = { transaction -> transaction.id }
                             ) { transaction ->
-                                TransactionListItem(
-                                    transaction = transaction,
-                                    onDelete = { transactionToDelete = transaction },
-                                    onEdit = { onEditTransaction(transaction) },
-                                    visualStyle = visualStyle
-                                )
+                                AnimatedPopItem {
+                                    TransactionListItem(
+                                        transaction = transaction,
+                                        onDelete = { transactionToDelete = transaction },
+                                        onEdit = { onEditTransaction(transaction) },
+                                        visualStyle = visualStyle
+                                    )
+                                }
                             }
                         }
                     }
