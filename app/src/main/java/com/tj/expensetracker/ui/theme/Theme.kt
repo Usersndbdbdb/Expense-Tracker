@@ -23,7 +23,8 @@ val LocalIsDarkTheme = staticCompositionLocalOf<Boolean?> { null }
 
 enum class AppVisualStyle {
     CLASSIC,
-    GLASS
+    GLASS,
+    CLAY
 }
 
 private val DarkColorScheme = darkColorScheme(
@@ -74,7 +75,7 @@ private val LightColorScheme = lightColorScheme(
 fun ExpenseTrackerTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     visualStyle: AppVisualStyle = AppVisualStyle.CLASSIC,
-    dynamicColor: Boolean = false, // Disabled dynamic wallpaper tinting to preserve TJ Finance identity
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val isSystemDark = isSystemInDarkTheme()
@@ -97,8 +98,8 @@ fun ExpenseTrackerTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            val isGlass = visualStyle == AppVisualStyle.GLASS
-            if (isGlass) {
+            val isTransparentBar = visualStyle == AppVisualStyle.GLASS || visualStyle == AppVisualStyle.CLAY
+            if (isTransparentBar) {
                 window.statusBarColor = Color.Transparent.toArgb()
                 window.navigationBarColor = Color.Transparent.toArgb()
             } else {

@@ -232,6 +232,7 @@ fun SettingsScreen(
                                 subtitle = when (visualStyle) {
                                     AppVisualStyle.CLASSIC -> "Classic Material 3"
                                     AppVisualStyle.GLASS -> "Glassmorphism"
+                                    AppVisualStyle.CLAY -> "Claymorphism"
                                 },
                                 onClick = { showVisualStyleDialog = true }
                             )
@@ -385,6 +386,7 @@ fun SettingsScreen(
                                     text = when (style) {
                                         AppVisualStyle.CLASSIC -> "Classic Material 3"
                                         AppVisualStyle.GLASS -> "Glassmorphism"
+                                        AppVisualStyle.CLAY -> "Claymorphism"
                                     },
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.SemiBold
@@ -393,6 +395,7 @@ fun SettingsScreen(
                                     text = when (style) {
                                         AppVisualStyle.CLASSIC -> "Clean solid cards with subtle shadows"
                                         AppVisualStyle.GLASS -> "Frosted glass surfaces with ambient backdrop"
+                                        AppVisualStyle.CLAY -> "Soft puffy 3D clay surfaces with tactile depth"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant

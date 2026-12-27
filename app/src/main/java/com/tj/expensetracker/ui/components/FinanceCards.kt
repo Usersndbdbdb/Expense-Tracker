@@ -1,6 +1,7 @@
 package com.tj.expensetracker.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,6 +20,8 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,9 +40,13 @@ import com.tj.expensetracker.ui.theme.ClayMintDark
 import com.tj.expensetracker.ui.theme.ClayMintLight
 import com.tj.expensetracker.ui.theme.ClayRoseDark
 import com.tj.expensetracker.ui.theme.ClayRoseLight
+import com.tj.expensetracker.ui.theme.ExpenseContainerDark
+import com.tj.expensetracker.ui.theme.ExpenseContainerLight
 import com.tj.expensetracker.ui.theme.ExpenseRed
 import com.tj.expensetracker.ui.theme.ExpenseRedDark
 import com.tj.expensetracker.ui.theme.GlassSurface
+import com.tj.expensetracker.ui.theme.IncomeContainerDark
+import com.tj.expensetracker.ui.theme.IncomeContainerLight
 import com.tj.expensetracker.ui.theme.IncomeGreen
 import com.tj.expensetracker.ui.theme.IncomeGreenDark
 import com.tj.expensetracker.ui.theme.LocalIsDarkTheme
@@ -53,18 +59,33 @@ fun FinanceSurface(
     shape: Shape = RoundedCornerShape(32.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
-    if (visualStyle == AppVisualStyle.GLASS) {
-        GlassSurface(
-            modifier = modifier,
-            shape = shape,
-            content = content
-        )
-    } else {
-        ClayCard(
-            modifier = modifier,
-            shape = shape,
-            content = content
-        )
+    when (visualStyle) {
+        AppVisualStyle.GLASS -> {
+            GlassSurface(
+                modifier = modifier,
+                shape = shape,
+                content = content
+            )
+        }
+        AppVisualStyle.CLAY -> {
+            ClayCard(
+                modifier = modifier,
+                shape = shape,
+                content = content
+            )
+        }
+        AppVisualStyle.CLASSIC -> {
+            Card(
+                modifier = modifier,
+                shape = shape,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Box(content = content)
+            }
+        }
     }
 }
 
@@ -199,10 +220,12 @@ fun FinanceSummaryCard(
         if (isDark) ExpenseRedDark else ExpenseRed
     }
 
-    val clayContainerColor = if (isIncome) {
-        if (isDark) ClayMintDark else ClayMintLight
+    val containerColor = if (visualStyle == AppVisualStyle.CLAY) {
+        if (isIncome) (if (isDark) ClayMintDark else ClayMintLight)
+        else (if (isDark) ClayRoseDark else ClayRoseLight)
     } else {
-        if (isDark) ClayRoseDark else ClayRoseLight
+        if (isIncome) (if (isDark) IncomeContainerDark else IncomeContainerLight)
+        else (if (isDark) ExpenseContainerDark else ExpenseContainerLight)
     }
 
     FinanceSurface(
@@ -222,7 +245,7 @@ fun FinanceSummaryCard(
                         .size(40.dp)
                         .shadow(4.dp, CircleShape)
                         .clip(CircleShape)
-                        .background(clayContainerColor),
+                        .background(containerColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
