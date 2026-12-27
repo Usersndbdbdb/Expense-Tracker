@@ -48,12 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tj.expensetracker.analytics.AnalyticsCalculator
 import com.tj.expensetracker.analytics.AnalyticsPeriod
+import com.tj.expensetracker.analytics.DayOfWeekPatternPoint
+import com.tj.expensetracker.analytics.MonthlyOverviewPoint
 import com.tj.expensetracker.data.entity.AnalyticsFilter
 import com.tj.expensetracker.data.entity.CategoryExpense
 import com.tj.expensetracker.data.entity.DailyExpense
@@ -68,6 +71,8 @@ import com.tj.expensetracker.ui.theme.GlassBackground
 import com.tj.expensetracker.ui.theme.IncomeGreen
 import com.tj.expensetracker.ui.theme.IncomeGreenDark
 import com.tj.expensetracker.ui.theme.LocalIsDarkTheme
+import com.tj.expensetracker.ui.theme.SageGreen
+import com.tj.expensetracker.ui.theme.TerracottaRed
 import com.tj.expensetracker.util.CurrencyFormatter
 import java.util.Locale
 
@@ -151,6 +156,15 @@ fun AnalyticsScreen(
             currentPeriodTxs, startBound, endBound,
             previousPeriodTxs, prevStart, prevEnd
         )
+    }
+
+    // Weekly Pattern & Monthly Overview
+    val weeklyPattern = remember(currentPeriodTxs, startBound, endBound) {
+        AnalyticsCalculator.calculateWeeklyPattern(currentPeriodTxs, startBound, endBound)
+    }
+
+    val monthlyOverview = remember(transactions) {
+        AnalyticsCalculator.calculateMonthlyOverview(transactions, maxMonths = 6)
     }
 
     // Income & Expense Category breakdowns
@@ -599,6 +613,38 @@ fun AnalyticsScreen(
                         }
                     }
 
+                    // Weekly Pattern Chart
+                    if (weeklyPattern.any { it.totalExpensePaise > 0L || it.totalIncomePaise > 0L }) {
+                        item(key = "weekly_pattern_chart") {
+                            AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("weekly_pattern_chart"), delayMillis = 0) {
+                                FinanceSurface(
+                                    visualStyle = visualStyle,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        WeeklyPatternChart(weeklyPattern = weeklyPattern)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Monthly Overview Chart
+                    if (monthlyOverview.isNotEmpty()) {
+                        item(key = "monthly_overview_chart") {
+                            AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("monthly_overview_chart"), delayMillis = 0) {
+                                FinanceSurface(
+                                    visualStyle = visualStyle,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        MonthlyOverviewChart(monthlyOverview = monthlyOverview)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // Expense Category Breakdown Header & Chart
                     item(key = "expense_breakdown_header") {
                         Text(
@@ -774,6 +820,162 @@ fun AnalyticsScreen(
                 }
             } else {
                 content()
+            }
+        }
+    }
+}
+
+@Composable
+fun WeeklyPatternChart(
+    weeklyPattern: List<DayOfWeekPatternPoint>,
+    modifier: Modifier = Modifier
+) {
+    val maxExp = (weeklyPattern.maxOfOrNull { it.totalExpensePaise } ?: 1L).coerceAtLeast(1L)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "Weekly Spending Pattern (Mon - Sun)",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            weeklyPattern.forEach { point ->
+                val barRatio = (point.totalExpensePaise.toFloat() / maxExp.toFloat()).coerceIn(0.05f, 1f)
+                val isPeak = point.totalExpensePaise == maxExp && maxExp > 0L
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (point.totalExpensePaise > 0L) {
+                        Text(
+                            text = CurrencyFormatter.formatInr(point.totalExpensePaise, includeSymbol = false),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isPeak) TerracottaRed else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .width(20.dp)
+                            .height((100 * barRatio).dp)
+                            .shadow(if (isPeak) 6.dp else 2.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                if (isPeak) TerracottaRed else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                            )
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = point.dayName,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isPeak) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isPeak) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MonthlyOverviewChart(
+    monthlyOverview: List<MonthlyOverviewPoint>,
+    modifier: Modifier = Modifier
+) {
+    val maxVal = (monthlyOverview.flatMap { listOf(it.totalIncomePaise, it.totalExpensePaise) }.maxOfOrNull { it } ?: 1L).coerceAtLeast(1L)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Monthly Financial Overview",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(SageGreen))
+                    Text("Income", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(TerracottaRed))
+                    Text("Expense", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            monthlyOverview.forEach { month ->
+                val incRatio = (month.totalIncomePaise.toFloat() / maxVal.toFloat()).coerceIn(0.04f, 1f)
+                val expRatio = (month.totalExpensePaise.toFloat() / maxVal.toFloat()).coerceIn(0.04f, 1f)
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        // Income Bar
+                        Box(
+                            modifier = Modifier
+                                .width(12.dp)
+                                .height((110 * incRatio).dp)
+                                .shadow(3.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(SageGreen)
+                        )
+                        // Expense Bar
+                        Box(
+                            modifier = Modifier
+                                .width(12.dp)
+                                .height((110 * expRatio).dp)
+                                .shadow(3.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(TerracottaRed)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = month.monthLabel,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

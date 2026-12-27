@@ -94,6 +94,7 @@ object StatementParser {
         var dateIdx = -1
         var typeIdx = -1
         var amountIdx = -1
+        var statusIdx = -1
         var descIdx = -1
         var refIdx = -1
 
@@ -107,7 +108,8 @@ object StatementParser {
                     if (t.contains("date") || t.contains("time") || t.contains("timestamp")) dateIdx = j
                     else if (t.contains("type") || t.contains("transaction type") || t.contains("cr/dr")) typeIdx = j
                     else if (t.contains("amount") || t.contains("value") || t.contains("paid")) amountIdx = j
-                    else if (t.contains("description") || t.contains("note") || t.contains("merchant") || t.contains("particulars") || t.contains("remark")) descIdx = j
+                    else if (t.contains("status")) statusIdx = j
+                    else if (t.contains("description") || t.contains("note") || t.contains("merchant") || t.contains("particulars") || t.contains("remark") || t.contains("biller")) descIdx = j
                     else if (t.contains("ref") || t.contains("reference") || t.contains("txn") || t.contains("transaction id") || t.contains("utr")) refIdx = j
                 }
                 break
@@ -120,6 +122,14 @@ object StatementParser {
             if (line.isBlank()) continue
             val tokens = parseCsvLine(line)
             if (tokens.size < 2) continue
+
+            // Ignore failed / cancelled transactions
+            if (statusIdx in tokens.indices) {
+                val st = tokens[statusIdx].uppercase()
+                if (st.contains("FAIL") || st.contains("CANCEL") || st.contains("DECLINE") || st.contains("REJECT")) {
+                    continue
+                }
+            }
 
             var timestamp = -1L
             var amountPaise = 0L
@@ -251,12 +261,15 @@ object StatementParser {
     private fun inferCategoryFromDescription(desc: String): String {
         val lower = desc.lowercase()
         return when {
-            lower.contains("zomato") || lower.contains("swiggy") || lower.contains("food") || lower.contains("restaurant") -> "Food"
-            lower.contains("blinkit") || lower.contains("zepto") || lower.contains("mart") || lower.contains("grocery") -> "Groceries"
-            lower.contains("uber") || lower.contains("ola") || lower.contains("rapido") || lower.contains("fuel") || lower.contains("petrol") -> "Travel"
-            lower.contains("amazon") || lower.contains("flipkart") || lower.contains("myntra") -> "Shopping"
-            lower.contains("recharge") || lower.contains("jio") || lower.contains("airtel") || lower.contains("wifi") -> "Mobile & Internet"
-            lower.contains("bill") || lower.contains("electricity") -> "Bills"
+            lower.contains("zomato") || lower.contains("swiggy") || lower.contains("food") || lower.contains("restaurant") || lower.contains("cafe") -> "Food"
+            lower.contains("blinkit") || lower.contains("zepto") || lower.contains("mart") || lower.contains("grocery") || lower.contains("supermarket") -> "Groceries"
+            lower.contains("uber") || lower.contains("ola") || lower.contains("rapido") || lower.contains("fuel") || lower.contains("petrol") || lower.contains("auto") -> "Travel"
+            lower.contains("amazon") || lower.contains("flipkart") || lower.contains("myntra") || lower.contains("retail") -> "Shopping"
+            lower.contains("recharge") || lower.contains("jio") || lower.contains("airtel") || lower.contains("wifi") || lower.contains("broadband") -> "Mobile & Internet"
+            lower.contains("bill") || lower.contains("electricity") || lower.contains("water") || lower.contains("gas") -> "Bills"
+            lower.contains("rent") || lower.contains("house") -> "Housing"
+            lower.contains("medical") || lower.contains("pharmacy") || lower.contains("hospital") || lower.contains("doctor") -> "Health"
+            lower.contains("movie") || lower.contains("netflix") || lower.contains("hotstar") || lower.contains("cinema") -> "Entertainment"
             else -> "Other"
         }
     }

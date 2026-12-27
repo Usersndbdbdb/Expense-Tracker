@@ -153,6 +153,82 @@ object AnalyticsCalculator {
         }
     }
 
+    fun calculateWeeklyPattern(
+        transactions: List<TransactionEntity>,
+        startDate: Long,
+        endDate: Long
+    ): List<DayOfWeekPatternPoint> {
+        val filtered = transactions.filter {
+            startDate == 0L || (it.timestamp >= startDate && it.timestamp < endDate)
+        }
+
+        val daysMap = listOf(
+            Calendar.MONDAY to "Mon",
+            Calendar.TUESDAY to "Tue",
+            Calendar.WEDNESDAY to "Wed",
+            Calendar.THURSDAY to "Thu",
+            Calendar.FRIDAY to "Fri",
+            Calendar.SATURDAY to "Sat",
+            Calendar.SUNDAY to "Sun"
+        )
+
+        val cal = Calendar.getInstance()
+        val dayGrouped = filtered.groupBy { tx ->
+            cal.timeInMillis = tx.timestamp
+            cal.get(Calendar.DAY_OF_WEEK)
+        }
+
+        return daysMap.map { (dayOfWeek, name) ->
+            val txs = dayGrouped[dayOfWeek] ?: emptyList()
+            val exp = txs.filter { it.type == "Expense" }.sumOf { it.amount }
+            val inc = txs.filter { it.type == "Income" }.sumOf { it.amount }
+            DayOfWeekPatternPoint(
+                dayName = name,
+                dayOfWeek = dayOfWeek,
+                totalExpensePaise = exp,
+                totalIncomePaise = inc,
+                transactionCount = txs.size
+            )
+        }
+    }
+
+    fun calculateMonthlyOverview(
+        transactions: List<TransactionEntity>,
+        maxMonths: Int = 6
+    ): List<MonthlyOverviewPoint> {
+        if (transactions.isEmpty()) return emptyList()
+
+        val cal = Calendar.getInstance()
+        val monthGrouped = transactions.groupBy { tx ->
+            cal.timeInMillis = tx.timestamp
+            val year = cal.get(Calendar.YEAR)
+            val month = cal.get(Calendar.MONTH)
+            year * 100 + month
+        }.toSortedMap()
+
+        val monthFormat = SimpleDateFormat("MMM yyyy", Locale.getDefault())
+
+        return monthGrouped.map { (key, txs) ->
+            val year = key / 100
+            val month = key % 100
+            cal.set(Calendar.YEAR, year)
+            cal.set(Calendar.MONTH, month)
+            cal.set(Calendar.DAY_OF_MONTH, 1)
+
+            val inc = txs.filter { it.type == "Income" }.sumOf { it.amount }
+            val exp = txs.filter { it.type == "Expense" }.sumOf { it.amount }
+
+            MonthlyOverviewPoint(
+                monthLabel = monthFormat.format(cal.time),
+                year = year,
+                month = month,
+                totalIncomePaise = inc,
+                totalExpensePaise = exp,
+                netChangePaise = inc - exp
+            )
+        }.takeLast(maxMonths)
+    }
+
     fun getDateRangeBounds(
         period: AnalyticsPeriod,
         customStart: Long? = null,

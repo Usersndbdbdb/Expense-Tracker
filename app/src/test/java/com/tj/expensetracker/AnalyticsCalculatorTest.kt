@@ -56,7 +56,6 @@ class AnalyticsCalculatorTest {
         val expenseBreakdown = AnalyticsCalculator.calculateCategoryBreakdown(sampleTxs, 0L, Long.MAX_VALUE, isIncome = false)
         assertEquals(2, expenseBreakdown.size)
 
-        // Food total = 30000L (50%), Travel total = 30000L (50%)
         val food = expenseBreakdown.first { it.category == "Food" }
         assertEquals(30000L, food.totalAmountPaise)
         assertEquals(50.0, food.percentage, 0.001)
@@ -64,6 +63,23 @@ class AnalyticsCalculatorTest {
 
         val totalPercentage = expenseBreakdown.sumOf { it.percentage }
         assertEquals(100.0, totalPercentage, 0.001)
+    }
+
+    @Test
+    fun testCalculateWeeklyPattern() {
+        val pattern = AnalyticsCalculator.calculateWeeklyPattern(sampleTxs, 0L, Long.MAX_VALUE)
+        assertEquals(7, pattern.size)
+        val names = pattern.map { it.dayName }
+        assertEquals(listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"), names)
+    }
+
+    @Test
+    fun testCalculateMonthlyOverview() {
+        val monthly = AnalyticsCalculator.calculateMonthlyOverview(sampleTxs, maxMonths = 6)
+        assertEquals(1, monthly.size)
+        assertEquals(100000L, monthly.first().totalIncomePaise)
+        assertEquals(60000L, monthly.first().totalExpensePaise)
+        assertEquals(40000L, monthly.first().netChangePaise)
     }
 
     @Test

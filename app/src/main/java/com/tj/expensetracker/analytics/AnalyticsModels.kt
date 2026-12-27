@@ -54,3 +54,20 @@ data class PeriodTrendPoint(
     val expensePaise: Long,
     val timestamp: Long
 )
+
+data class DayOfWeekPatternPoint(
+    val dayName: String, // "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"
+    val dayOfWeek: Int,
+    val totalExpensePaise: Long = 0L,
+    val totalIncomePaise: Long = 0L,
+    val transactionCount: Int = 0
+)
+
+data class MonthlyOverviewPoint(
+    val monthLabel: String, // "Jan 2024", "Feb 2024"
+    val year: Int,
+    val month: Int,
+    val totalIncomePaise: Long = 0L,
+    val totalExpensePaise: Long = 0L,
+    val netChangePaise: Long = 0L
+)
