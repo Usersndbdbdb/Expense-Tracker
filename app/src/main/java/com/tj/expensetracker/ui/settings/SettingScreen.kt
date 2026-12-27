@@ -130,7 +130,7 @@ fun SettingsScreen(
                         item(key = "set_budgets") {
                             AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_budgets"), delayMillis = 0) {
                                 SettingsRow(
-                                    isGlass = isGlass,
+                                    visualStyle = visualStyle,
                                     icon = Icons.Default.PieChart,
                                     title = "Budget Management",
                                     subtitle = "Set monthly spending & category limits",
@@ -144,7 +144,7 @@ fun SettingsScreen(
                         item(key = "set_goals") {
                             AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_goals"), delayMillis = 50) {
                                 SettingsRow(
-                                    isGlass = isGlass,
+                                    visualStyle = visualStyle,
                                     icon = Icons.Default.Savings,
                                     title = "Savings Goals",
                                     subtitle = "Track targets for laptop, emergency, or major purchases",
@@ -158,7 +158,7 @@ fun SettingsScreen(
                         item(key = "set_recurring") {
                             AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_recurring"), delayMillis = 100) {
                                 SettingsRow(
-                                    isGlass = isGlass,
+                                    visualStyle = visualStyle,
                                     icon = Icons.Default.EventRepeat,
                                     title = "Recurring Reminders",
                                     subtitle = "Rent, subscriptions, and regular income reminders",
@@ -172,7 +172,7 @@ fun SettingsScreen(
                         item(key = "set_import") {
                             AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_import"), delayMillis = 150) {
                                 SettingsRow(
-                                    isGlass = isGlass,
+                                    visualStyle = visualStyle,
                                     icon = Icons.Default.FileOpen,
                                     title = "Import Statement (PhonePe / Bank)",
                                     subtitle = "Import CSV payment statements 100% locally",
@@ -186,7 +186,7 @@ fun SettingsScreen(
                         item(key = "set_calendar") {
                             AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_calendar"), delayMillis = 200) {
                                 SettingsRow(
-                                    isGlass = isGlass,
+                                    visualStyle = visualStyle,
                                     icon = Icons.Default.CalendarMonth,
                                     title = "Financial Calendar",
                                     subtitle = "View daily income, expense, and payment timeline",
@@ -210,7 +210,7 @@ fun SettingsScreen(
                     item(key = "set_theme") {
                         AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_theme"), delayMillis = 0) {
                             SettingsRow(
-                                isGlass = isGlass,
+                                visualStyle = visualStyle,
                                 icon = Icons.Default.Palette,
                                 title = "Theme Appearance",
                                 subtitle = when (themeMode) {
@@ -226,7 +226,7 @@ fun SettingsScreen(
                     item(key = "set_style") {
                         AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_style"), delayMillis = 50) {
                             SettingsRow(
-                                isGlass = isGlass,
+                                visualStyle = visualStyle,
                                 icon = Icons.Default.Style,
                                 title = "Visual Style",
                                 subtitle = when (visualStyle) {
@@ -242,7 +242,7 @@ fun SettingsScreen(
                     item(key = "set_currency") {
                         AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_currency"), delayMillis = 100) {
                             SettingsRow(
-                                isGlass = isGlass,
+                                visualStyle = visualStyle,
                                 icon = Icons.Default.Payments,
                                 title = "Primary Currency",
                                 subtitle = "Indian Rupee (₹ INR)",
@@ -265,7 +265,7 @@ fun SettingsScreen(
                     item(key = "set_data") {
                         AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_data"), delayMillis = 0) {
                             SettingsRow(
-                                isGlass = isGlass,
+                                visualStyle = visualStyle,
                                 icon = Icons.Default.Storage,
                                 title = "Data Management",
                                 subtitle = "CSV export, JSON backup & restore options",
@@ -288,7 +288,7 @@ fun SettingsScreen(
                     item(key = "set_about") {
                         AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_about"), delayMillis = 0) {
                             SettingsRow(
-                                isGlass = isGlass,
+                                visualStyle = visualStyle,
                                 icon = Icons.Default.Info,
                                 title = "About TJ Finance",
                                 subtitle = "v1.0 • 100% Offline & Private",
@@ -467,14 +467,14 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsRow(
-    isGlass: Boolean,
+    visualStyle: AppVisualStyle,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit
 ) {
     FinanceSurface(
-        visualStyle = if (isGlass) AppVisualStyle.GLASS else AppVisualStyle.CLASSIC,
+        visualStyle = visualStyle,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

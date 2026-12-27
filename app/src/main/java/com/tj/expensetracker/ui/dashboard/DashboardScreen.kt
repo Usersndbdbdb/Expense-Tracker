@@ -59,6 +59,7 @@ import com.tj.expensetracker.ui.components.EmptyStateWidget
 import com.tj.expensetracker.ui.components.FinanceBalanceCard
 import com.tj.expensetracker.ui.components.FinanceSummaryCard
 import com.tj.expensetracker.ui.components.FinanceSurface
+import com.tj.expensetracker.ui.components.FinanceTextField
 import com.tj.expensetracker.ui.components.TransactionListItem
 import com.tj.expensetracker.ui.theme.AppVisualStyle
 import com.tj.expensetracker.ui.theme.ExpenseRed
@@ -230,30 +231,14 @@ fun DashboardScreen(
                         item(key = "search_filter_bar") {
                             AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("search_filter_bar"), delayMillis = 150) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    OutlinedTextField(
+                                    FinanceTextField(
                                         value = filterState.searchQuery,
                                         onValueChange = { viewModel.setSearchQuery(it) },
                                         modifier = Modifier.fillMaxWidth(),
-                                        placeholder = { Text("Search category, note, account...") },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Search,
-                                                contentDescription = "Search"
-                                            )
-                                        },
-                                        trailingIcon = {
-                                            if (filterState.searchQuery.isNotEmpty()) {
-                                                IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                                    Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear search")
-                                                }
-                                            }
-                                        },
+                                        label = "Search",
+                                        placeholder = "Search category, note, account...",
                                         singleLine = true,
-                                        shape = CircleShape,
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                                        )
+                                        visualStyle = visualStyle
                                     )
 
                                     Row(
