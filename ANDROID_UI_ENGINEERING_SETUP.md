@@ -21,7 +21,8 @@ Expensetracker/
 │       ├── adaptive-compose/SKILL.md           # Responsive Layouts, Multi-Window & Insets
 │       ├── ui-quality/SKILL.md                 # Compose Previews, Screenshot QA & Testing
 │       ├── android-design-system/SKILL.md      # Design Tokens, Shapes & Component Libraries
-│       └── android-ui-research/SKILL.md        # Documentation & API Evaluation
+│       ├── android-ui-research/SKILL.md        # Documentation & API Evaluation
+│       └── figma-design-engineer/SKILL.md      # Figma Inspection, Token Extraction & Compose Translation
 └── .android-ui/
     ├── DESIGN_BRIEF.md                         # Product Design Brief Template
     ├── DESIGN_SYSTEM_TEMPLATE.md               # Compose Design Token Spec Template
@@ -44,6 +45,7 @@ Expensetracker/
 | `ui-quality` | Visual QA, Compose Previews, screenshots & accessibility | Activated during testing, preview generation, and visual verification |
 | `android-design-system` | Tokens, color palettes, shapes, and glassmorphism | Activated when building or extending app design tokens and component libraries |
 | `android-ui-research` | Developer.android.com docs research & API compatibility | Activated when evaluating new Compose APIs or verifying SDK support |
+| `figma-design-engineer` | Figma frame inspection, design token extraction & Compose conversion | Activated when translating Figma designs, Auto Layouts & assets to Compose |
 
 ---
 
@@ -54,6 +56,7 @@ The AI Agent automatically discovers master rules in `AGENTS.md` and specialist 
 
 ### Manual Skill Triggering
 You can explicitly reference any skill in your prompts:
+- *"Use `figma-design-engineer` to convert this Figma frame URL into a Compose screen."*
 - *"Use `android-motion` to create a 120 FPS scroll animation for these cards."*
 - *"Use `android-design-system` to define glassmorphism theme tokens."*
 - *"Use `ui-quality` to perform visual QA using Compose Previews."*
@@ -69,7 +72,7 @@ You can explicitly reference any skill in your prompts:
 ---
 
 ## Figma & MCP Integration Status
-- **MCP Connection Status**: Not actively connected (Requires manual personal access token setup).
+- **MCP Connection Status**: Not actively connected (Requires manual personal access token setup or MCP server endpoint configuration).
 - **Fallback Workflow**: Export Figma design PNGs into `.android-ui/mocks/` and specify tokens in `DESIGN_BRIEF.md`.
 
 ---

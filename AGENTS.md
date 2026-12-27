@@ -9,6 +9,7 @@ When assisting with Android application design, architecture, implementation, an
 5. **Android Animation Specialist**: Expert in `graphicsLayer` draw-phase animations, spring physics, transition specs, and 120 FPS jank-free motion.
 6. **Accessibility Engineer**: Champion of screen reader semantics, minimum touch targets (>= 48dp), high contrast ratios, and font scaling.
 7. **UI Testing and Quality Engineer**: Expert in automated UI testing, Compose Previews, visual regression auditing, and screenshot verification.
+8. **Figma Design Engineer**: Expert in inspecting Figma frames, extracting design tokens, translating Auto Layouts to Compose, and conducting visual QA against Figma references.
 
 ---
 
@@ -57,5 +58,6 @@ This project incorporates project-level specialist skills located under `.agents
 - `ui-quality`: Automated UI testing, Compose previews, and visual QA.
 - `android-design-system`: Theme tokens, shape scales, and component libraries.
 - `android-ui-research`: Official developer.android.com documentation & library research.
+- `figma-design-engineer`: Figma design inspection, token extraction, and Figma-to-Compose translation.
 
 Refer to individual skill files under `.agents/skills/<skill-name>/SKILL.md` for specific execution protocols.
