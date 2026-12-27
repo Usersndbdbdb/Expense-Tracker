@@ -58,6 +58,8 @@ fun MainScreen(
     onVisualStyleChange: (AppVisualStyle) -> Unit,
     onNavigateToAddTransaction: () -> Unit,
     onEditTransaction: (TransactionEntity) -> Unit = {},
+    initialTab: Int = 0,
+    onTabSelected: ((Int) -> Unit)? = null,
     onNavigateToBudgets: (() -> Unit)? = null,
     onNavigateToSavingsGoals: (() -> Unit)? = null,
     onNavigateToRecurring: (() -> Unit)? = null,
@@ -72,7 +74,7 @@ fun MainScreen(
         factory = TransactionViewModelFactory(repository)
     )
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) }
 
     val transactions by transactionViewModel.transactions.collectAsStateWithLifecycle()
     val analyticsFilter by transactionViewModel.analyticsFilter.collectAsStateWithLifecycle()
@@ -175,8 +177,14 @@ fun MainScreen(
                             viewModel = transactionViewModel,
                             onAddTransaction = onNavigateToAddTransaction,
                             onEditTransaction = onEditTransaction,
-                            onAnalytics = { selectedTab = 1 },
-                            onBalance = { selectedTab = 3 },
+                            onAnalytics = {
+                                selectedTab = 1
+                                onTabSelected?.invoke(1)
+                            },
+                            onBalance = {
+                                selectedTab = 3
+                                onTabSelected?.invoke(3)
+                            },
                             onDeleteTransaction = { transaction ->
                                 transactionViewModel.deleteTransaction(transaction)
                             },
@@ -197,7 +205,10 @@ fun MainScreen(
                             totalExpense = totalExpense,
                             categoryExpenses = categoryExpenses,
                             visualStyle = visualStyle,
-                            onBack = { selectedTab = 0 },
+                            onBack = {
+                                selectedTab = 0
+                                onTabSelected?.invoke(0)
+                            },
                             transactions = transactions,
                             onExportReportClick = {
                                 reportLauncher.launch("tj_finance_report.csv")
@@ -224,7 +235,10 @@ fun MainScreen(
                         BalanceScreen(
                             viewModel = transactionViewModel,
                             visualStyle = visualStyle,
-                            onBack = { selectedTab = 0 }
+                            onBack = {
+                                selectedTab = 0
+                                onTabSelected?.invoke(0)
+                            }
                         )
                     }
                 }
@@ -248,7 +262,10 @@ fun MainScreen(
             ) {
                 FinanceBottomNavigation(
                     selectedTab = selectedTab,
-                    onTabSelected = { selectedTab = it },
+                    onTabSelected = { tab ->
+                        selectedTab = tab
+                        onTabSelected?.invoke(tab)
+                    },
                     visualStyle = visualStyle
                 )
             }

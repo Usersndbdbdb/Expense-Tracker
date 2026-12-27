@@ -3,6 +3,7 @@ package com.tj.expensetracker.navigation
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,6 +52,8 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
+    var activeMainTab by remember { mutableIntStateOf(0) }
+
     val context = LocalContext.current
     val application = context.applicationContext as Application
 
@@ -79,17 +82,34 @@ fun AppNavigation(
                     onThemeModeChange = onThemeModeChange,
                     visualStyle = visualStyle,
                     onVisualStyleChange = onVisualStyleChange,
+                    initialTab = activeMainTab,
+                    onTabSelected = { tab -> activeMainTab = tab },
                     onNavigateToAddTransaction = {
                         navController.navigate(Screen.AddTransaction.route)
                     },
                     onEditTransaction = { transaction ->
                         editingTransaction = transaction
                     },
-                    onNavigateToBudgets = { navController.navigate(Screen.Budgets.route) },
-                    onNavigateToSavingsGoals = { navController.navigate(Screen.SavingsGoals.route) },
-                    onNavigateToRecurring = { navController.navigate(Screen.Recurring.route) },
-                    onNavigateToImportStatement = { navController.navigate(Screen.ImportStatement.route) },
-                    onNavigateToCalendar = { navController.navigate(Screen.Calendar.route) }
+                    onNavigateToBudgets = {
+                        activeMainTab = 2
+                        navController.navigate(Screen.Budgets.route)
+                    },
+                    onNavigateToSavingsGoals = {
+                        activeMainTab = 2
+                        navController.navigate(Screen.SavingsGoals.route)
+                    },
+                    onNavigateToRecurring = {
+                        activeMainTab = 2
+                        navController.navigate(Screen.Recurring.route)
+                    },
+                    onNavigateToImportStatement = {
+                        activeMainTab = 2
+                        navController.navigate(Screen.ImportStatement.route)
+                    },
+                    onNavigateToCalendar = {
+                        activeMainTab = 2
+                        navController.navigate(Screen.Calendar.route)
+                    }
                 )
             }
         }
