@@ -1,8 +1,6 @@
 package com.tj.expensetracker.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -29,20 +27,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tj.expensetracker.ui.theme.AppVisualStyle
-import com.tj.expensetracker.ui.theme.ExpenseContainerDark
-import com.tj.expensetracker.ui.theme.ExpenseContainerLight
+import com.tj.expensetracker.ui.theme.ClayCard
+import com.tj.expensetracker.ui.theme.ClayMintDark
+import com.tj.expensetracker.ui.theme.ClayMintLight
+import com.tj.expensetracker.ui.theme.ClayRoseDark
+import com.tj.expensetracker.ui.theme.ClayRoseLight
 import com.tj.expensetracker.ui.theme.ExpenseRed
 import com.tj.expensetracker.ui.theme.ExpenseRedDark
 import com.tj.expensetracker.ui.theme.GlassSurface
-import com.tj.expensetracker.ui.theme.IncomeContainerDark
-import com.tj.expensetracker.ui.theme.IncomeContainerLight
 import com.tj.expensetracker.ui.theme.IncomeGreen
 import com.tj.expensetracker.ui.theme.IncomeGreenDark
 import com.tj.expensetracker.ui.theme.LocalIsDarkTheme
@@ -55,8 +53,6 @@ fun FinanceSurface(
     shape: Shape = RoundedCornerShape(32.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isDark = LocalIsDarkTheme.current ?: isSystemInDarkTheme()
-
     if (visualStyle == AppVisualStyle.GLASS) {
         GlassSurface(
             modifier = modifier,
@@ -64,50 +60,9 @@ fun FinanceSurface(
             content = content
         )
     } else {
-        // Soft Claymorphic 3D Bubble Surface
-        val bubbleGradient = if (isDark) {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color(0xFF1E293B),
-                    Color(0xFF0F172A)
-                )
-            )
-        } else {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White,
-                    Color(0xFFF8FAFC)
-                )
-            )
-        }
-
-        val bubbleBorder = if (isDark) {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.20f),
-                    Color.White.copy(alpha = 0.05f)
-                )
-            )
-        } else {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White,
-                    Color(0xFFE2E8F0)
-                )
-            )
-        }
-
-        Box(
-            modifier = modifier
-                .shadow(
-                    elevation = if (isDark) 10.dp else 6.dp,
-                    shape = shape,
-                    ambientColor = if (isDark) Color(0xFF0284C7).copy(alpha = 0.25f) else Color(0xFF0284C7).copy(alpha = 0.10f),
-                    spotColor = if (isDark) Color.Black.copy(alpha = 0.40f) else Color(0xFF0F172A).copy(alpha = 0.08f)
-                )
-                .clip(shape)
-                .background(bubbleGradient)
-                .border(width = 1.5.dp, brush = bubbleBorder, shape = shape),
+        ClayCard(
+            modifier = modifier,
+            shape = shape,
             content = content
         )
     }
@@ -144,7 +99,7 @@ fun FinanceBalanceCard(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .shadow(4.dp, CircleShape)
+                            .shadow(6.dp, CircleShape)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
@@ -166,7 +121,7 @@ fun FinanceBalanceCard(
 
                 Box(
                     modifier = Modifier
-                        .shadow(2.dp, CircleShape)
+                        .shadow(3.dp, CircleShape)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(horizontal = 14.dp, vertical = 6.dp)
@@ -196,7 +151,7 @@ fun FinanceBalanceCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(2.dp, CircleShape)
+                    .shadow(3.dp, CircleShape)
                     .clip(CircleShape)
                     .background(
                         if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -244,10 +199,10 @@ fun FinanceSummaryCard(
         if (isDark) ExpenseRedDark else ExpenseRed
     }
 
-    val containerColor = if (isIncome) {
-        if (isDark) IncomeContainerDark else IncomeContainerLight
+    val clayContainerColor = if (isIncome) {
+        if (isDark) ClayMintDark else ClayMintLight
     } else {
-        if (isDark) ExpenseContainerDark else ExpenseContainerLight
+        if (isDark) ClayRoseDark else ClayRoseLight
     }
 
     FinanceSurface(
@@ -267,7 +222,7 @@ fun FinanceSummaryCard(
                         .size(40.dp)
                         .shadow(4.dp, CircleShape)
                         .clip(CircleShape)
-                        .background(containerColor),
+                        .background(clayContainerColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

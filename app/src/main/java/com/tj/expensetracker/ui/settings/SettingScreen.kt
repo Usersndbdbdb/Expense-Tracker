@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EventRepeat
@@ -37,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tj.expensetracker.ui.components.AnimatedPopItem
 import com.tj.expensetracker.ui.components.FinanceSurface
 import com.tj.expensetracker.ui.theme.AppVisualStyle
 import com.tj.expensetracker.ui.theme.GlassBackground
@@ -77,6 +80,13 @@ fun SettingsScreen(
 
     val isGlass = visualStyle == AppVisualStyle.GLASS
 
+    val listState = rememberLazyListState()
+    val visibleKeys by remember {
+        derivedStateOf {
+            listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }.toSet()
+        }
+    }
+
     Scaffold(
         containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
@@ -101,12 +111,13 @@ fun SettingsScreen(
         ) {
             val content: @Composable () -> Unit = {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 90.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Planning & Features Section
-                    item {
+                    item(key = "hdr_tools") {
                         Text(
                             text = "Financial Tools & Planning",
                             style = MaterialTheme.typography.titleMedium,
@@ -116,67 +127,77 @@ fun SettingsScreen(
                     }
 
                     if (onNavigateToBudgets != null) {
-                        item {
-                            SettingsRow(
-                                isGlass = isGlass,
-                                icon = Icons.Default.PieChart,
-                                title = "Budget Management",
-                                subtitle = "Set monthly spending & category limits",
-                                onClick = onNavigateToBudgets
-                            )
+                        item(key = "set_budgets") {
+                            AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_budgets"), delayMillis = 0) {
+                                SettingsRow(
+                                    isGlass = isGlass,
+                                    icon = Icons.Default.PieChart,
+                                    title = "Budget Management",
+                                    subtitle = "Set monthly spending & category limits",
+                                    onClick = onNavigateToBudgets
+                                )
+                            }
                         }
                     }
 
                     if (onNavigateToSavingsGoals != null) {
-                        item {
-                            SettingsRow(
-                                isGlass = isGlass,
-                                icon = Icons.Default.Savings,
-                                title = "Savings Goals",
-                                subtitle = "Track targets for laptop, emergency, or major purchases",
-                                onClick = onNavigateToSavingsGoals
-                            )
+                        item(key = "set_goals") {
+                            AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_goals"), delayMillis = 50) {
+                                SettingsRow(
+                                    isGlass = isGlass,
+                                    icon = Icons.Default.Savings,
+                                    title = "Savings Goals",
+                                    subtitle = "Track targets for laptop, emergency, or major purchases",
+                                    onClick = onNavigateToSavingsGoals
+                                )
+                            }
                         }
                     }
 
                     if (onNavigateToRecurring != null) {
-                        item {
-                            SettingsRow(
-                                isGlass = isGlass,
-                                icon = Icons.Default.EventRepeat,
-                                title = "Recurring Reminders",
-                                subtitle = "Rent, subscriptions, and regular income reminders",
-                                onClick = onNavigateToRecurring
-                            )
+                        item(key = "set_recurring") {
+                            AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_recurring"), delayMillis = 100) {
+                                SettingsRow(
+                                    isGlass = isGlass,
+                                    icon = Icons.Default.EventRepeat,
+                                    title = "Recurring Reminders",
+                                    subtitle = "Rent, subscriptions, and regular income reminders",
+                                    onClick = onNavigateToRecurring
+                                )
+                            }
                         }
                     }
 
                     if (onNavigateToImportStatement != null) {
-                        item {
-                            SettingsRow(
-                                isGlass = isGlass,
-                                icon = Icons.Default.FileOpen,
-                                title = "Import Statement (PhonePe / Bank)",
-                                subtitle = "Import CSV payment statements 100% locally",
-                                onClick = onNavigateToImportStatement
-                            )
+                        item(key = "set_import") {
+                            AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_import"), delayMillis = 150) {
+                                SettingsRow(
+                                    isGlass = isGlass,
+                                    icon = Icons.Default.FileOpen,
+                                    title = "Import Statement (PhonePe / Bank)",
+                                    subtitle = "Import CSV payment statements 100% locally",
+                                    onClick = onNavigateToImportStatement
+                                )
+                            }
                         }
                     }
 
                     if (onNavigateToCalendar != null) {
-                        item {
-                            SettingsRow(
-                                isGlass = isGlass,
-                                icon = Icons.Default.CalendarMonth,
-                                title = "Financial Calendar",
-                                subtitle = "View daily income, expense, and payment timeline",
-                                onClick = onNavigateToCalendar
-                            )
+                        item(key = "set_calendar") {
+                            AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_calendar"), delayMillis = 200) {
+                                SettingsRow(
+                                    isGlass = isGlass,
+                                    icon = Icons.Default.CalendarMonth,
+                                    title = "Financial Calendar",
+                                    subtitle = "View daily income, expense, and payment timeline",
+                                    onClick = onNavigateToCalendar
+                                )
+                            }
                         }
                     }
 
                     // Preferences Section
-                    item {
+                    item(key = "hdr_prefs") {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = "Preferences",
@@ -186,45 +207,51 @@ fun SettingsScreen(
                         )
                     }
 
-                    item {
-                        SettingsRow(
-                            isGlass = isGlass,
-                            icon = Icons.Default.Palette,
-                            title = "Theme Appearance",
-                            subtitle = when (themeMode) {
-                                ThemeMode.SYSTEM -> "System default"
-                                ThemeMode.LIGHT -> "Light theme"
-                                ThemeMode.DARK -> "Dark theme"
-                            },
-                            onClick = { showThemeDialog = true }
-                        )
+                    item(key = "set_theme") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_theme"), delayMillis = 0) {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.Palette,
+                                title = "Theme Appearance",
+                                subtitle = when (themeMode) {
+                                    ThemeMode.SYSTEM -> "System default"
+                                    ThemeMode.LIGHT -> "Light theme"
+                                    ThemeMode.DARK -> "Dark theme"
+                                },
+                                onClick = { showThemeDialog = true }
+                            )
+                        }
                     }
 
-                    item {
-                        SettingsRow(
-                            isGlass = isGlass,
-                            icon = Icons.Default.Style,
-                            title = "Visual Style",
-                            subtitle = when (visualStyle) {
-                                AppVisualStyle.CLASSIC -> "Classic Material 3"
-                                AppVisualStyle.GLASS -> "Glassmorphism"
-                            },
-                            onClick = { showVisualStyleDialog = true }
-                        )
+                    item(key = "set_style") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_style"), delayMillis = 50) {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.Style,
+                                title = "Visual Style",
+                                subtitle = when (visualStyle) {
+                                    AppVisualStyle.CLASSIC -> "Classic Material 3"
+                                    AppVisualStyle.GLASS -> "Glassmorphism"
+                                },
+                                onClick = { showVisualStyleDialog = true }
+                            )
+                        }
                     }
 
-                    item {
-                        SettingsRow(
-                            isGlass = isGlass,
-                            icon = Icons.Default.Payments,
-                            title = "Primary Currency",
-                            subtitle = "Indian Rupee (₹ INR)",
-                            onClick = { showCurrencyDialog = true }
-                        )
+                    item(key = "set_currency") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_currency"), delayMillis = 100) {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.Payments,
+                                title = "Primary Currency",
+                                subtitle = "Indian Rupee (₹ INR)",
+                                onClick = { showCurrencyDialog = true }
+                            )
+                        }
                     }
 
                     // Data Section
-                    item {
+                    item(key = "hdr_data") {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = "Data & Security",
@@ -234,18 +261,20 @@ fun SettingsScreen(
                         )
                     }
 
-                    item {
-                        SettingsRow(
-                            isGlass = isGlass,
-                            icon = Icons.Default.Storage,
-                            title = "Data Management",
-                            subtitle = "CSV export, JSON backup & restore options",
-                            onClick = onDataManagementClick
-                        )
+                    item(key = "set_data") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_data"), delayMillis = 0) {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.Storage,
+                                title = "Data Management",
+                                subtitle = "CSV export, JSON backup & restore options",
+                                onClick = onDataManagementClick
+                            )
+                        }
                     }
 
                     // About Section
-                    item {
+                    item(key = "hdr_about") {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = "About App",
@@ -255,14 +284,16 @@ fun SettingsScreen(
                         )
                     }
 
-                    item {
-                        SettingsRow(
-                            isGlass = isGlass,
-                            icon = Icons.Default.Info,
-                            title = "About TJ Finance",
-                            subtitle = "v1.0 • 100% Offline & Private",
-                            onClick = { showAboutDialog = true }
-                        )
+                    item(key = "set_about") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("set_about"), delayMillis = 0) {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.Info,
+                                title = "About TJ Finance",
+                                subtitle = "v1.0 • 100% Offline & Private",
+                                onClick = { showAboutDialog = true }
+                            )
+                        }
                     }
                 }
             }
