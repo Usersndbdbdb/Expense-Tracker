@@ -47,12 +47,46 @@ object StatementParser {
         val parsedList = mutableListOf<ParsedStatementTransaction>()
 
         val dateFormats = listOf(
+            // PhonePe & GPay Date-Time Formats
+            SimpleDateFormat("MMM dd, yyyy hh:mm:ss a", Locale.US),
+            SimpleDateFormat("MMM dd, yyyy, hh:mm:ss a", Locale.US),
+            SimpleDateFormat("MMM dd, yyyy hh:mm a", Locale.US),
+            SimpleDateFormat("MMM dd, yyyy, hh:mm a", Locale.US),
+            SimpleDateFormat("MMM d, yyyy hh:mm:ss a", Locale.US),
+            SimpleDateFormat("MMM d, yyyy, hh:mm:ss a", Locale.US),
+            SimpleDateFormat("MMM d, yyyy hh:mm a", Locale.US),
+            SimpleDateFormat("MMM d, yyyy, hh:mm a", Locale.US),
+            SimpleDateFormat("dd MMM yyyy, hh:mm:ss a", Locale.US),
+            SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US),
+            SimpleDateFormat("dd MMM yyyy hh:mm a", Locale.US),
+            SimpleDateFormat("dd-MMM-yyyy, hh:mm a", Locale.US),
+            SimpleDateFormat("dd-MMM-yyyy hh:mm a", Locale.US),
+
+            // PhonePe & Bank Date-Only Formats
+            SimpleDateFormat("MMM dd, yyyy", Locale.US),
+            SimpleDateFormat("MMM d, yyyy", Locale.US),
+            SimpleDateFormat("dd MMM yyyy", Locale.US),
+            SimpleDateFormat("d MMM yyyy", Locale.US),
+            SimpleDateFormat("dd-MMM-yyyy", Locale.US),
+            SimpleDateFormat("dd-MMM-yy", Locale.US),
+
+            // ISO & Numeric Date-Time Formats
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US),
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US),
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US),
+            SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US),
             SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US),
+            SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US),
             SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.US),
+            SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US),
+
+            // Numeric Date-Only Formats
             SimpleDateFormat("yyyy-MM-dd", Locale.US),
             SimpleDateFormat("dd/MM/yyyy", Locale.US),
-            SimpleDateFormat("dd-MM-yyyy", Locale.US)
+            SimpleDateFormat("dd-MM-yyyy", Locale.US),
+            SimpleDateFormat("dd/MM/yy", Locale.US),
+            SimpleDateFormat("dd-MM-yy", Locale.US),
+            SimpleDateFormat("yyyy/MM/dd", Locale.US)
         )
 
         // Find header line
@@ -66,15 +100,15 @@ object StatementParser {
         for (i in 0 until minOf(10, lines.size)) {
             val tokens = parseCsvLine(lines[i])
             val lowerTokens = tokens.map { it.lowercase() }
-            if (lowerTokens.any { it.contains("date") || it.contains("amount") || it.contains("type") || it.contains("description") }) {
+            if (lowerTokens.any { it.contains("date") || it.contains("time") || it.contains("amount") || it.contains("type") || it.contains("description") }) {
                 headerIndex = i
                 for (j in lowerTokens.indices) {
                     val t = lowerTokens[j]
-                    if (t.contains("date")) dateIdx = j
-                    else if (t.contains("type")) typeIdx = j
-                    else if (t.contains("amount")) amountIdx = j
-                    else if (t.contains("description") || t.contains("note") || t.contains("merchant") || t.contains("particulars")) descIdx = j
-                    else if (t.contains("ref") || t.contains("reference") || t.contains("txn")) refIdx = j
+                    if (t.contains("date") || t.contains("time") || t.contains("timestamp")) dateIdx = j
+                    else if (t.contains("type") || t.contains("transaction type") || t.contains("cr/dr")) typeIdx = j
+                    else if (t.contains("amount") || t.contains("value") || t.contains("paid")) amountIdx = j
+                    else if (t.contains("description") || t.contains("note") || t.contains("merchant") || t.contains("particulars") || t.contains("remark")) descIdx = j
+                    else if (t.contains("ref") || t.contains("reference") || t.contains("txn") || t.contains("transaction id") || t.contains("utr")) refIdx = j
                 }
                 break
             }
@@ -87,7 +121,7 @@ object StatementParser {
             val tokens = parseCsvLine(line)
             if (tokens.size < 2) continue
 
-            var timestamp = System.currentTimeMillis()
+            var timestamp = -1L
             var amountPaise = 0L
             var type = "Expense"
             var description = ""
@@ -97,40 +131,59 @@ object StatementParser {
                 // Header-guided parsing
                 if (dateIdx in tokens.indices) {
                     val rawDate = tokens[dateIdx]
+                        .replace("\"", "")
+                        .replace("IST", "")
+                        .replace("UTC", "")
+                        .trim()
+
                     for (fmt in dateFormats) {
                         runCatching {
                             val parsed = fmt.parse(rawDate)
-                            if (parsed != null) timestamp = parsed.time
+                            if (parsed != null) {
+                                timestamp = parsed.time
+                            }
                         }
+                        if (timestamp != -1L) break
                     }
                 }
+
                 if (typeIdx in tokens.indices) {
                     val rawType = tokens[typeIdx].uppercase()
-                    if (rawType.contains("INCOME") || rawType.contains("CREDIT") || rawType.startsWith("+")) {
+                    if (rawType.contains("INCOME") || rawType.contains("CREDIT") || rawType.contains("RECEIVED") || rawType.startsWith("+")) {
                         type = "Income"
                     }
                 }
+
                 if (amountIdx in tokens.indices) {
                     val paise = CurrencyFormatter.rupeesToPaise(tokens[amountIdx].replace("₹", "").replace(",", "").trim())
                     if (paise != null) amountPaise = paise
                 }
+
                 if (descIdx in tokens.indices) {
                     description = tokens[descIdx]
                 }
+
                 if (refIdx in tokens.indices) {
                     referenceId = tokens[refIdx].ifBlank { null }
                 }
             } else {
                 // Fallback token scanner
                 for (token in tokens) {
-                    val clean = token.trim()
+                    val clean = token
+                        .replace("\"", "")
+                        .replace("IST", "")
+                        .replace("UTC", "")
+                        .trim()
 
-                    if (timestamp == System.currentTimeMillis()) {
+                    if (timestamp == -1L) {
                         for (fmt in dateFormats) {
                             runCatching {
                                 val parsed = fmt.parse(clean)
-                                if (parsed != null) timestamp = parsed.time
+                                if (parsed != null) {
+                                    timestamp = parsed.time
+                                }
                             }
+                            if (timestamp != -1L) break
                         }
                     }
 
@@ -139,7 +192,7 @@ object StatementParser {
                         if (paise != null && paise > 0L) amountPaise = paise
                     }
 
-                    if (clean.equals("CREDIT", ignoreCase = true) || clean.equals("INCOME", ignoreCase = true)) {
+                    if (clean.equals("CREDIT", ignoreCase = true) || clean.equals("INCOME", ignoreCase = true) || clean.equals("RECEIVED", ignoreCase = true)) {
                         type = "Income"
                     }
 
@@ -151,6 +204,9 @@ object StatementParser {
                 }
             }
 
+            // Fallback timestamp if parsing fails
+            val finalTimestamp = if (timestamp != -1L) timestamp else System.currentTimeMillis()
+
             if (amountPaise > 0L) {
                 val category = if (type == "Income") {
                     if (description.lowercase().contains("salary")) "Salary" else "Other"
@@ -158,13 +214,13 @@ object StatementParser {
                     inferCategoryFromDescription(description)
                 }
 
-                val refKey = referenceId ?: "TX_${timestamp}_${amountPaise}"
+                val refKey = referenceId ?: "TX_${finalTimestamp}_${amountPaise}"
                 val isDup = existingReferenceIds.contains(refKey)
 
                 parsedList.add(
                     ParsedStatementTransaction(
                         rawLine = line,
-                        timestamp = timestamp,
+                        timestamp = finalTimestamp,
                         amountPaise = amountPaise,
                         type = type,
                         category = category,
