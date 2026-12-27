@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -26,22 +27,54 @@ enum class AppVisualStyle {
 }
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = FinanceBlueLight,
+    onPrimary = Slate900,
+    primaryContainer = FinanceBlueDark,
+    onPrimaryContainer = Color.White,
+    secondary = Slate300,
+    onSecondary = Slate900,
+    tertiary = IncomeGreenDark,
+    background = Slate900,
+    surface = Slate800,
+    onBackground = Slate50,
+    onSurface = Slate50,
+    onSurfaceVariant = Slate400,
+    surfaceVariant = Slate700,
+    outline = Slate600,
+    outlineVariant = Slate700,
+    error = ExpenseRedDark,
+    onError = Slate900,
+    errorContainer = ExpenseContainerDark,
+    onErrorContainer = ExpenseRedDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+    primary = FinanceBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE0F2FE),
+    onPrimaryContainer = FinanceBlueDark,
+    secondary = Slate700,
+    onSecondary = Color.White,
+    tertiary = IncomeGreen,
+    background = Slate50,
+    surface = Color.White,
+    onBackground = Slate900,
+    onSurface = Slate900,
+    onSurfaceVariant = Slate500,
+    surfaceVariant = Slate100,
+    outline = Slate200,
+    outlineVariant = Slate100,
+    error = ExpenseRed,
+    onError = Color.White,
+    errorContainer = ExpenseContainerLight,
+    onErrorContainer = ExpenseRed
 )
 
 @Composable
 fun ExpenseTrackerTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     visualStyle: AppVisualStyle = AppVisualStyle.CLASSIC,
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false, // Disabled dynamic wallpaper tinting to preserve TJ Finance identity
     content: @Composable () -> Unit
 ) {
     val isSystemDark = isSystemInDarkTheme()
@@ -64,7 +97,14 @@ fun ExpenseTrackerTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.background.toArgb()
+            val isGlass = visualStyle == AppVisualStyle.GLASS
+            if (isGlass) {
+                window.statusBarColor = Color.Transparent.toArgb()
+                window.navigationBarColor = Color.Transparent.toArgb()
+            } else {
+                window.statusBarColor = colorScheme.background.toArgb()
+                window.navigationBarColor = colorScheme.surface.toArgb()
+            }
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }

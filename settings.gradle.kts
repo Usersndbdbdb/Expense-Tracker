@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Expense Tracker"
+rootProject.name = "TJ Finance"
 include(":app")

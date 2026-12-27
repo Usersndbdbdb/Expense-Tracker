@@ -2,6 +2,7 @@ package com.tj.expensetracker.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,15 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,12 +37,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.tj.expensetracker.ui.theme.AppVisualStyle
-import com.tj.expensetracker.ui.theme.GlassSurface
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tj.expensetracker.ui.components.FinanceSurface
+import com.tj.expensetracker.ui.theme.AppVisualStyle
+import com.tj.expensetracker.ui.theme.GlassBackground
 
 enum class ThemeMode {
     SYSTEM,
@@ -55,20 +59,10 @@ fun SettingsScreen(
     onVisualStyleChange: (AppVisualStyle) -> Unit,
     onDataManagementClick: () -> Unit
 ) {
-    var showThemeDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var showCurrencyDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var showAboutDialog by remember {
-        mutableStateOf(false)
-    }
-    var showVisualStyleDialog by remember {
-        mutableStateOf(false)
-    }
+    var showThemeDialog by remember { mutableStateOf(false) }
+    var showCurrencyDialog by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
+    var showVisualStyleDialog by remember { mutableStateOf(false) }
 
     val isGlass = visualStyle == AppVisualStyle.GLASS
 
@@ -77,145 +71,136 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Settings")
+                    Text(
+                        text = "Settings & Preferences",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
                 },
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surface
                 )
             )
         }
     ) { paddingValues ->
-
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Text(
-                    text = "Preferences",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-
-            item {
-                SettingsItem(
-                    isGlass = isGlass,
-                    icon = {
-                        Icon(
-                            Icons.Default.Palette,
-                            contentDescription = null
+            val content: @Composable () -> Unit = {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Preferences Section
+                    item {
+                        Text(
+                            text = "Preferences",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                    },
-                    title = "Appearance",
-                    subtitle = when (themeMode) {
-                        ThemeMode.SYSTEM -> "System default"
-                        ThemeMode.LIGHT -> "Light theme"
-                        ThemeMode.DARK -> "Dark theme"
-                    },
-                    onClick = {
-                        showThemeDialog = true
                     }
-                )
-            }
 
-            item {
-                SettingsItem(
-                    isGlass = isGlass,
-                    icon = {
-                        Icon(
-                            Icons.Default.Palette,
-                            contentDescription = null
+                    item {
+                        SettingsRow(
+                            isGlass = isGlass,
+                            icon = Icons.Default.Palette,
+                            title = "Theme Appearance",
+                            subtitle = when (themeMode) {
+                                ThemeMode.SYSTEM -> "System default"
+                                ThemeMode.LIGHT -> "Light theme"
+                                ThemeMode.DARK -> "Dark theme"
+                            },
+                            onClick = { showThemeDialog = true }
                         )
-                    },
-                    title = "Visual Style",
-                    subtitle = when (visualStyle) {
-                        AppVisualStyle.CLASSIC -> "Classic"
-                        AppVisualStyle.GLASS -> "Glass"
-                    },
-                    onClick = {
-                        showVisualStyleDialog = true
                     }
-                )
-            }
 
-            item {
-                SettingsItem(
-                    isGlass = isGlass,
-                    icon = {
-                        Icon(
-                            Icons.Default.Payments,
-                            contentDescription = null
+                    item {
+                        SettingsRow(
+                            isGlass = isGlass,
+                            icon = Icons.Default.Style,
+                            title = "Visual Style",
+                            subtitle = when (visualStyle) {
+                                AppVisualStyle.CLASSIC -> "Classic Material 3"
+                                AppVisualStyle.GLASS -> "Glassmorphism"
+                            },
+                            onClick = { showVisualStyleDialog = true }
                         )
-                    },
-                    title = "Currency",
-                    subtitle = "Indian Rupee (₹ INR)",
-                    onClick = {
-                        showCurrencyDialog = true
                     }
-                )
-            }
 
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Data",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-
-            item {
-                SettingsItem(
-                    isGlass = isGlass,
-                    icon = {
-                        Icon(
-                            Icons.Default.Storage,
-                            contentDescription = null
+                    item {
+                        SettingsRow(
+                            isGlass = isGlass,
+                            icon = Icons.Default.Payments,
+                            title = "Primary Currency",
+                            subtitle = "Indian Rupee (₹ INR)",
+                            onClick = { showCurrencyDialog = true }
                         )
-                    },
-                    title = "Data Management",
-                    subtitle = "Backup and export options",
-                    onClick = onDataManagementClick
-                )
-            }
-
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "About",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-
-            item {
-                SettingsItem(
-                    isGlass = isGlass,
-                    icon = {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = null
-                        )
-                    },
-                    title = "About Expense Tracker",
-                    subtitle = "App information",
-                    onClick = {
-                        showAboutDialog = true
                     }
-                )
+
+                    // Data Section
+                    item {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Data & Security",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    item {
+                        SettingsRow(
+                            isGlass = isGlass,
+                            icon = Icons.Default.Storage,
+                            title = "Data Management",
+                            subtitle = "CSV export, JSON backup & restore options",
+                            onClick = onDataManagementClick
+                        )
+                    }
+
+                    // About Section
+                    item {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "About App",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    item {
+                        SettingsRow(
+                            isGlass = isGlass,
+                            icon = Icons.Default.Info,
+                            title = "About TJ Finance",
+                            subtitle = "v1.0 • 100% Offline & Private",
+                            onClick = { showAboutDialog = true }
+                        )
+                    }
+                }
+            }
+
+            if (isGlass) {
+                GlassBackground(modifier = Modifier.fillMaxSize()) {
+                    content()
+                }
+            } else {
+                content()
             }
         }
     }
 
+    // Theme Dialog
     if (showThemeDialog) {
         AlertDialog(
-            onDismissRequest = {
-                showThemeDialog = false
-            },
-            title = {
-                Text("Choose Theme")
-            },
+            onDismissRequest = { showThemeDialog = false },
+            title = { Text("Choose Theme", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     ThemeMode.entries.forEach { mode ->
@@ -226,7 +211,7 @@ fun SettingsScreen(
                                     onThemeModeChange(mode)
                                     showThemeDialog = false
                                 }
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
@@ -236,92 +221,32 @@ fun SettingsScreen(
                                     showThemeDialog = false
                                 }
                             )
-
-                            Spacer(Modifier.width(8.dp))
-
+                            Spacer(Modifier.width(10.dp))
                             Text(
-                                when (mode) {
-                                    ThemeMode.SYSTEM -> "System default"
-                                    ThemeMode.LIGHT -> "Light"
-                                    ThemeMode.DARK -> "Dark"
-                                }
+                                text = when (mode) {
+                                    ThemeMode.SYSTEM -> "System Default"
+                                    ThemeMode.LIGHT -> "Light Theme"
+                                    ThemeMode.DARK -> "Dark Theme"
+                                },
+                                style = MaterialTheme.typography.bodyLarge
                             )
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showThemeDialog = false
-                    }
-                ) {
+                TextButton(onClick = { showThemeDialog = false }) {
                     Text("Close")
                 }
             }
         )
     }
 
-    if (showCurrencyDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showCurrencyDialog = false
-            },
-            title = {
-                Text("Currency")
-            },
-            text = {
-                Text(
-                    "Indian Rupee (₹ INR) is currently the default currency. " +
-                            "We will connect currency preferences to transaction formatting next."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showCurrencyDialog = false
-                    }
-                ) {
-                    Text("OK")
-                }
-            }
-        )
-    }
-
-    if (showAboutDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showAboutDialog = false
-            },
-            title = {
-                Text("Expense Tracker")
-            },
-            text = {
-                Text(
-                    "Track your balance, income, expenses and spending trends."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showAboutDialog = false
-                    }
-                ) {
-                    Text("OK")
-                }
-            }
-        )
-    }
-
-
+    // Visual Style Dialog
     if (showVisualStyleDialog) {
         AlertDialog(
-            onDismissRequest = {
-                showVisualStyleDialog = false
-            },
-            title = {
-                Text("Choose Visual Style")
-            },
+            onDismissRequest = { showVisualStyleDialog = false },
+            title = { Text("Choose Visual Style", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     AppVisualStyle.entries.forEach { style ->
@@ -332,7 +257,7 @@ fun SettingsScreen(
                                     onVisualStyleChange(style)
                                     showVisualStyleDialog = false
                                 }
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
@@ -342,23 +267,20 @@ fun SettingsScreen(
                                     showVisualStyleDialog = false
                                 }
                             )
-
-                            Spacer(Modifier.width(8.dp))
-
+                            Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    when (style) {
-                                        AppVisualStyle.CLASSIC -> "Classic"
+                                    text = when (style) {
+                                        AppVisualStyle.CLASSIC -> "Classic Material 3"
                                         AppVisualStyle.GLASS -> "Glassmorphism"
-                                    }
+                                    },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold
                                 )
-
                                 Text(
                                     text = when (style) {
-                                        AppVisualStyle.CLASSIC ->
-                                            "Keep the current app design"
-                                        AppVisualStyle.GLASS ->
-                                            "Light colors and frosted-glass cards"
+                                        AppVisualStyle.CLASSIC -> "Clean solid cards with subtle shadows"
+                                        AppVisualStyle.GLASS -> "Frosted glass surfaces with ambient backdrop"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -369,29 +291,75 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showVisualStyleDialog = false
-                    }
-                ) {
+                TextButton(onClick = { showVisualStyleDialog = false }) {
                     Text("Close")
                 }
             }
         )
     }
 
+    // Currency Dialog
+    if (showCurrencyDialog) {
+        AlertDialog(
+            onDismissRequest = { showCurrencyDialog = false },
+            title = { Text("Currency Settings", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Indian Rupee (₹ INR) is configured as the default currency for all transaction formatting.")
+            },
+            confirmButton = {
+                TextButton(onClick = { showCurrencyDialog = false }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+
+    // About Dialog
+    if (showAboutDialog) {
+        AlertDialog(
+            onDismissRequest = { showAboutDialog = false },
+            title = { Text("TJ Finance", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Version 1.0", fontWeight = FontWeight.SemiBold)
+                    Text("TJ Finance is a premium personal finance application built with Jetpack Compose, Material 3, and Room database.")
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "100% Offline & Private",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAboutDialog = false }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun SettingsItem(
+private fun SettingsRow(
     isGlass: Boolean,
-    icon: @Composable () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit
 ) {
-    SettingsSurface(
-        isGlass = isGlass,
+    FinanceSurface(
+        visualStyle = if (isGlass) AppVisualStyle.GLASS else AppVisualStyle.CLASSIC,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -401,20 +369,23 @@ private fun SettingsItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            icon()
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
 
             Spacer(Modifier.width(16.dp))
 
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-
-                Spacer(Modifier.height(4.dp))
-
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -424,22 +395,3 @@ private fun SettingsItem(
         }
     }
 }
-
-@Composable
-private fun SettingsSurface(
-    isGlass: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit
-) {
-    if (isGlass) {
-        GlassSurface(
-            modifier = modifier,
-            content = content
-        )
-    } else {
-        Card(modifier = modifier) {
-            Box(content = content)
-        }
-    }
-}
-

@@ -6,18 +6,14 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tj.expensetracker.data.database.AppDatabase
@@ -38,14 +36,12 @@ import com.tj.expensetracker.data.repository.DataManagementService
 import com.tj.expensetracker.data.repository.TransactionRepository
 import com.tj.expensetracker.ui.analytics.AnalyticsScreen
 import com.tj.expensetracker.ui.balance.BalanceScreen
+import com.tj.expensetracker.ui.components.FinanceBottomNavigation
 import com.tj.expensetracker.ui.dashboard.DashboardScreen
 import com.tj.expensetracker.ui.settings.SettingsScreen
 import com.tj.expensetracker.ui.settings.ThemeMode
 import com.tj.expensetracker.ui.theme.AppVisualStyle
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.unit.dp
 import com.tj.expensetracker.ui.theme.GlassBackground
-import com.tj.expensetracker.ui.theme.GlassSurface
 import com.tj.expensetracker.viewmodel.TransactionViewModel
 import com.tj.expensetracker.viewmodel.TransactionViewModelFactory
 import kotlinx.coroutines.Dispatchers
@@ -82,18 +78,10 @@ fun MainScreen(
     }
     val scope = rememberCoroutineScope()
 
-    var showDataManagementDialog by remember {
-        mutableStateOf(false)
-    }
-    var pendingRestoreUri by remember {
-        mutableStateOf<Uri?>(null)
-    }
-    var showRestoreConfirmation by remember {
-        mutableStateOf(false)
-    }
-    var showClearConfirmation by remember {
-        mutableStateOf(false)
-    }
+    var showDataManagementDialog by remember { mutableStateOf(false) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    var showRestoreConfirmation by remember { mutableStateOf(false) }
+    var showClearConfirmation by remember { mutableStateOf(false) }
 
     val csvLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
@@ -102,25 +90,13 @@ fun MainScreen(
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) {
-                        val output = context.contentResolver
-                            .openOutputStream(uri)
+                        val output = context.contentResolver.openOutputStream(uri)
                             ?: error("Could not open the selected file.")
-
-                        output.use {
-                            dataService.exportCsv(it)
-                        }
+                        output.use { dataService.exportCsv(it) }
                     }
-                    Toast.makeText(
-                        context,
-                        "CSV exported successfully",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    Toast.makeText(context, "CSV exported successfully", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
-                    Toast.makeText(
-                        context,
-                        "CSV export failed: ${e.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    Toast.makeText(context, "CSV export failed: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -133,25 +109,13 @@ fun MainScreen(
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) {
-                        val output = context.contentResolver
-                            .openOutputStream(uri)
+                        val output = context.contentResolver.openOutputStream(uri)
                             ?: error("Could not open the selected file.")
-
-                        output.use {
-                            dataService.createBackup(it)
-                        }
+                        output.use { dataService.createBackup(it) }
                     }
-                    Toast.makeText(
-                        context,
-                        "Backup created successfully",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    Toast.makeText(context, "Backup created successfully", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
-                    Toast.makeText(
-                        context,
-                        "Backup failed: ${e.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    Toast.makeText(context, "Backup failed: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -171,88 +135,11 @@ fun MainScreen(
     Scaffold(
         containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (isGlass) {
-                GlassSurface(
-
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    NavigationBar(
-                        tonalElevation = 0.dp,
-                        containerColor = Color.Transparent,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        // HOME
-                        NavigationBarItem(
-                            selected = selectedTab == 0,
-                            onClick = { selectedTab = 0 },
-                            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                            label = { Text("Home") }
-                        )
-
-                        // ANALYSIS
-                        NavigationBarItem(
-                            selected = selectedTab == 1,
-                            onClick = { selectedTab = 1 },
-                            icon = { Icon(Icons.Default.Analytics, contentDescription = "Analysis") },
-                            label = { Text("Analysis") }
-                        )
-
-                        // SETTINGS / BALANCE
-                        NavigationBarItem(
-                            selected = selectedTab == 2,
-                            onClick = { selectedTab = 2 },
-                            icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                            label = { Text("Settings") }
-                        )
-
-                        // PROFILE
-                        NavigationBarItem(
-                            selected = selectedTab == 3,
-                            onClick = { selectedTab = 3 },
-                            icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-                            label = { Text("Me") }
-                        )
-                    }
-                }
-            } else {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ) {
-                    // HOME
-                    NavigationBarItem(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                        label = { Text("Home") }
-                    )
-
-                    // ANALYSIS
-                    NavigationBarItem(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Default.Analytics, contentDescription = "Analysis") },
-                        label = { Text("Analysis") }
-                    )
-
-                    // SETTINGS / BALANCE
-                    NavigationBarItem(
-                        selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                        label = { Text("Settings") }
-                    )
-
-                    // PROFILE
-                    NavigationBarItem(
-                        selected = selectedTab == 3,
-                        onClick = { selectedTab = 3 },
-                        icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-                        label = { Text("Me") }
-                    )
-                }
-            }
+            FinanceBottomNavigation(
+                selectedTab = selectedTab,
+                onTabSelected = { selectedTab = it },
+                visualStyle = visualStyle
+            )
         }
     ) { paddingValues ->
         Box(
@@ -268,7 +155,7 @@ fun MainScreen(
                             viewModel = transactionViewModel,
                             onAddTransaction = onNavigateToAddTransaction,
                             onAnalytics = { selectedTab = 1 },
-                            onBalance = { selectedTab = 2 },
+                            onBalance = { selectedTab = 3 },
                             onDeleteTransaction = { transaction ->
                                 transactionViewModel.deleteTransaction(transaction)
                             },
@@ -325,76 +212,86 @@ fun MainScreen(
         }
     }
 
+    // Data Management Dialog
     if (showDataManagementDialog) {
         AlertDialog(
-            onDismissRequest = {
-                showDataManagementDialog = false
+            onDismissRequest = { showDataManagementDialog = false },
+            title = {
+                Text("Data Management", fontWeight = FontWeight.Bold)
             },
-            title = { Text("Data Management") },
             text = {
-                androidx.compose.foundation.layout.Column {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     TextButton(
                         onClick = {
                             showDataManagementDialog = false
-                            csvLauncher.launch("expense_transactions.csv")
-                        }
+                            csvLauncher.launch("tj_finance_transactions.csv")
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Export Transactions (CSV)")
                     }
 
+                    Spacer(modifier = Modifier.height(4.dp))
+
                     TextButton(
                         onClick = {
                             showDataManagementDialog = false
-                            backupLauncher.launch("expense_tracker_backup.json")
-                        }
+                            backupLauncher.launch("tj_finance_backup.json")
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Create Backup (JSON)")
                     }
+
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     TextButton(
                         onClick = {
                             showDataManagementDialog = false
                             restoreLauncher.launch(arrayOf("*/*"))
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Restore Backup")
                     }
+
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     TextButton(
                         onClick = {
                             showDataManagementDialog = false
                             showClearConfirmation = true
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             "Clear All Data",
-                            color = MaterialTheme.colorScheme.error
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = { showDataManagementDialog = false }
-                ) {
+                TextButton(onClick = { showDataManagementDialog = false }) {
                     Text("Close")
                 }
             }
         )
     }
 
+    // Restore Backup Confirmation Dialog
     if (showRestoreConfirmation) {
         AlertDialog(
             onDismissRequest = {
                 showRestoreConfirmation = false
                 pendingRestoreUri = null
             },
-            title = { Text("Restore Backup?") },
+            title = {
+                Text("Restore Backup?", fontWeight = FontWeight.Bold)
+            },
             text = {
-                Text(
-                    "This will replace your current transactions and saved " +
-                            "balance. Make sure you have a backup of your current data."
-                )
+                Text("This will replace your current transactions and saved bank balance. Make sure you have backed up any important current data.")
             },
             confirmButton = {
                 TextButton(
@@ -407,32 +304,19 @@ fun MainScreen(
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) {
-                                        val input = context.contentResolver
-                                            .openInputStream(uri)
+                                        val input = context.contentResolver.openInputStream(uri)
                                             ?: error("Could not open backup file.")
-
-                                        input.use {
-                                            dataService.restoreBackup(it)
-                                        }
+                                        input.use { dataService.restoreBackup(it) }
                                     }
-
-                                    Toast.makeText(
-                                        context,
-                                        "Backup restored successfully",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    Toast.makeText(context, "Backup restored successfully", Toast.LENGTH_LONG).show()
                                 } catch (e: Exception) {
-                                    Toast.makeText(
-                                        context,
-                                        "Restore failed: ${e.message}",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    Toast.makeText(context, "Restore failed: ${e.message}", Toast.LENGTH_LONG).show()
                                 }
                             }
                         }
                     }
                 ) {
-                    Text("Restore")
+                    Text("Restore", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -448,57 +332,41 @@ fun MainScreen(
         )
     }
 
+    // Clear All Data Confirmation Dialog
     if (showClearConfirmation) {
         AlertDialog(
-            onDismissRequest = {
-                showClearConfirmation = false
+            onDismissRequest = { showClearConfirmation = false },
+            title = {
+                Text("Clear All Data?", fontWeight = FontWeight.Bold)
             },
-            title = { Text("Clear All Data?") },
             text = {
-                Text(
-                    "This permanently deletes all transactions and your saved " +
-                            "starting balance. Export or create a backup first. " +
-                            "This action cannot be undone."
-                    )
+                Text("This permanently deletes all transactions and your starting bank balance. This action cannot be undone.")
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showClearConfirmation = false
-
                         scope.launch {
                             try {
                                 withContext(Dispatchers.IO) {
                                     dataService.clearAllData()
                                 }
-
-                                Toast.makeText(
-                                    context,
-                                    "All data cleared",
-                                    Toast.LENGTH_LONG
-                                ).show()
+                                Toast.makeText(context, "All data cleared", Toast.LENGTH_LONG).show()
                             } catch (e: Exception) {
-                                Toast.makeText(
-                                    context,
-                                    "Could not clear data: ${e.message}",
-                                    Toast.LENGTH_LONG
-                                ).show()
+                                Toast.makeText(context, "Could not clear data: ${e.message}", Toast.LENGTH_LONG).show()
                             }
                         }
                     }
                 ) {
                     Text(
                         "Clear Everything",
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        showClearConfirmation = false
-                    }
-                ) {
+                TextButton(onClick = { showClearConfirmation = false }) {
                     Text("Cancel")
                 }
             }
