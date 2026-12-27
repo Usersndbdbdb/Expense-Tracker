@@ -330,6 +330,11 @@ class DataManagementService(
         database.withTransaction {
             transactionDao.deleteAllTransactions()
             balanceDao.clearBalance()
+            database.budgetDao().clearBudgets()
+            database.savingsGoalDao().clearGoals()
+            database.recurringTransactionDao().clearRules()
+            database.accountDao().clearAccounts()
+            database.transferDao().clearTransfers()
         }
     }
 }
