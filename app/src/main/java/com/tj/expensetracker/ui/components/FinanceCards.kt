@@ -1,7 +1,6 @@
 package com.tj.expensetracker.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,11 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tj.expensetracker.ui.theme.AppVisualStyle
+import com.tj.expensetracker.ui.theme.ChocolateClayElevated
+import com.tj.expensetracker.ui.theme.ChocolateClaySecondary
 import com.tj.expensetracker.ui.theme.ClayCard
-import com.tj.expensetracker.ui.theme.ClayMintDark
-import com.tj.expensetracker.ui.theme.ClayMintLight
-import com.tj.expensetracker.ui.theme.ClayRoseDark
-import com.tj.expensetracker.ui.theme.ClayRoseLight
 import com.tj.expensetracker.ui.theme.ExpenseContainerDark
 import com.tj.expensetracker.ui.theme.ExpenseContainerLight
 import com.tj.expensetracker.ui.theme.ExpenseRed
@@ -50,6 +47,8 @@ import com.tj.expensetracker.ui.theme.IncomeContainerLight
 import com.tj.expensetracker.ui.theme.IncomeGreen
 import com.tj.expensetracker.ui.theme.IncomeGreenDark
 import com.tj.expensetracker.ui.theme.LocalIsDarkTheme
+import com.tj.expensetracker.ui.theme.SageGreen
+import com.tj.expensetracker.ui.theme.TerracottaRed
 import com.tj.expensetracker.util.CurrencyFormatter
 
 @Composable
@@ -215,14 +214,13 @@ fun FinanceSummaryCard(
     val isDark = LocalIsDarkTheme.current ?: false
 
     val accentColor = if (isIncome) {
-        if (isDark) IncomeGreenDark else IncomeGreen
+        if (visualStyle == AppVisualStyle.CLAY) SageGreen else (if (isDark) IncomeGreenDark else IncomeGreen)
     } else {
-        if (isDark) ExpenseRedDark else ExpenseRed
+        if (visualStyle == AppVisualStyle.CLAY) TerracottaRed else (if (isDark) ExpenseRedDark else ExpenseRed)
     }
 
     val containerColor = if (visualStyle == AppVisualStyle.CLAY) {
-        if (isIncome) (if (isDark) ClayMintDark else ClayMintLight)
-        else (if (isDark) ClayRoseDark else ClayRoseLight)
+        if (isIncome) ChocolateClayElevated else ChocolateClaySecondary
     } else {
         if (isIncome) (if (isDark) IncomeContainerDark else IncomeContainerLight)
         else (if (isDark) ExpenseContainerDark else ExpenseContainerLight)

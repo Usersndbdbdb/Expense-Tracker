@@ -2,6 +2,33 @@ package com.tj.expensetracker.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+// Dark Chocolate Claymorphism Palette
+val ChocolateBgMain = Color(0xFF211713)
+val ChocolateBgSecondary = Color(0xFF291B15)
+val ChocolateBgDeep = Color(0xFF1A120F)
+
+val ChocolateClayBase = Color(0xFF302019)
+val ChocolateClaySecondary = Color(0xFF3B271D)
+val ChocolateClayRaised = Color(0xFF493024)
+val ChocolateClayElevated = Color(0xFF563A29)
+val ChocolateClayAccent = Color(0xFF63432F)
+
+val CaramelHighlight = Color(0xFFA97950)
+val ClayWarmHighlight = Color(0xFFBD916A)
+val CopperAccent = Color(0xFFC58A59)
+val EdgeHighlightSubtle = Color(0xFF806047)
+
+val CreamTextPrimary = Color(0xFFF3E4D2)
+val CreamTextSecondary = Color(0xFFCBB49C)
+val MutedText = Color(0xFF9D826B)
+
+val TerracottaRed = Color(0xFFF87171)
+val TerracottaRedDark = Color(0xFF991B1B)
+val SageGreen = Color(0xFF4ADE80)
+val SageGreenDark = Color(0xFF166534)
+val GoldenAmber = Color(0xFFF59E0B)
+val DustyBlue = Color(0xFF38BDF8)
+
 // Primary Brand Colors (Slate / Indigo Fintech)
 val Slate900 = Color(0xFF0F172A)
 val Slate800 = Color(0xFF1E293B)

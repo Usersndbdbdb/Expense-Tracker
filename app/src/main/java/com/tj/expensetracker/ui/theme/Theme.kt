@@ -27,6 +27,28 @@ enum class AppVisualStyle {
     CLAY
 }
 
+private val DarkChocolateColorScheme = darkColorScheme(
+    primary = CopperAccent,
+    onPrimary = ChocolateBgDeep,
+    primaryContainer = ChocolateClayElevated,
+    onPrimaryContainer = CreamTextPrimary,
+    secondary = CaramelHighlight,
+    onSecondary = ChocolateBgDeep,
+    tertiary = SageGreen,
+    background = ChocolateBgMain,
+    surface = ChocolateClayBase,
+    onBackground = CreamTextPrimary,
+    onSurface = CreamTextPrimary,
+    onSurfaceVariant = CreamTextSecondary,
+    surfaceVariant = ChocolateClaySecondary,
+    outline = EdgeHighlightSubtle,
+    outlineVariant = ChocolateClayAccent,
+    error = TerracottaRed,
+    onError = ChocolateBgDeep,
+    errorContainer = ChocolateClayElevated,
+    onErrorContainer = TerracottaRed
+)
+
 private val DarkColorScheme = darkColorScheme(
     primary = FinanceBlueLight,
     onPrimary = Slate900,
@@ -79,13 +101,15 @@ fun ExpenseTrackerTheme(
     content: @Composable () -> Unit
 ) {
     val isSystemDark = isSystemInDarkTheme()
-    val darkTheme = when (themeMode) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.SYSTEM -> isSystemDark
+    val darkTheme = when {
+        visualStyle == AppVisualStyle.CLAY -> true
+        themeMode == ThemeMode.LIGHT -> false
+        themeMode == ThemeMode.DARK -> true
+        else -> isSystemDark
     }
 
     val colorScheme = when {
+        visualStyle == AppVisualStyle.CLAY -> DarkChocolateColorScheme
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -106,7 +130,7 @@ fun ExpenseTrackerTheme(
                 window.statusBarColor = colorScheme.background.toArgb()
                 window.navigationBarColor = colorScheme.surface.toArgb()
             }
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = if (visualStyle == AppVisualStyle.CLAY) false else !darkTheme
         }
     }
 

@@ -4,13 +4,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -47,16 +45,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Claymorphism Color Tokens
-val ClayMintLight = Color(0xFFD1FAE5)
-val ClayMintDark = Color(0xFF065F46)
-val ClaySkyLight = Color(0xFFE0F2FE)
-val ClaySkyDark = Color(0xFF075985)
-val ClayRoseLight = Color(0xFFFFE4E6)
-val ClayRoseDark = Color(0xFF9F1239)
-val ClayLavenderLight = Color(0xFFEDE9FE)
-val ClayLavenderDark = Color(0xFF5B21B6)
-
 @Composable
 fun ClayCard(
     modifier: Modifier = Modifier,
@@ -65,53 +53,29 @@ fun ClayCard(
     elevation: Dp = 10.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isDark = LocalIsDarkTheme.current ?: isSystemInDarkTheme()
+    val baseSurfaceColor = containerColor ?: ChocolateClayRaised
 
-    val surfaceColor = containerColor ?: if (isDark) {
-        Color(0xFF1E293B)
-    } else {
-        Color(0xFFFFFFFF)
-    }
+    val clayGradient = Brush.verticalGradient(
+        colors = listOf(
+            baseSurfaceColor,
+            ChocolateClayBase
+        )
+    )
 
-    val clayGradient = if (isDark) {
-        Brush.verticalGradient(
-            colors = listOf(
-                surfaceColor.copy(alpha = 0.95f),
-                Color(0xFF0F172A)
-            )
+    val clayBorder = Brush.verticalGradient(
+        colors = listOf(
+            ClayWarmHighlight.copy(alpha = 0.60f),
+            EdgeHighlightSubtle.copy(alpha = 0.20f)
         )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White,
-                surfaceColor.copy(alpha = 0.88f)
-            )
-        )
-    }
-
-    val clayBorder = if (isDark) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.30f),
-                Color.Black.copy(alpha = 0.20f)
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White,
-                Color(0xFFCBD5E1).copy(alpha = 0.8f)
-            )
-        )
-    }
+    )
 
     Box(
         modifier = modifier
             .shadow(
                 elevation = elevation,
                 shape = shape,
-                ambientColor = if (isDark) Color(0xFF38BDF8).copy(alpha = 0.35f) else Color(0xFF0284C7).copy(alpha = 0.15f),
-                spotColor = if (isDark) Color.Black.copy(alpha = 0.50f) else Color(0xFF0F172A).copy(alpha = 0.12f)
+                ambientColor = CaramelHighlight.copy(alpha = 0.35f),
+                spotColor = ChocolateBgDeep.copy(alpha = 0.60f)
             )
             .clip(shape)
             .background(clayGradient)
@@ -126,7 +90,7 @@ fun ClayButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = CircleShape,
-    containerColor: Color = Color(0xFF0284C7),
+    containerColor: Color = CopperAccent,
     content: @Composable BoxScope.() -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -145,8 +109,8 @@ fun ClayButton(
 
     val buttonGradient = Brush.verticalGradient(
         colors = listOf(
-            containerColor.copy(alpha = 0.95f),
-            containerColor
+            containerColor,
+            CaramelHighlight
         )
     )
 
@@ -159,15 +123,15 @@ fun ClayButton(
             .shadow(
                 elevation = shadowElevation,
                 shape = shape,
-                ambientColor = containerColor.copy(alpha = 0.4f),
-                spotColor = Color.Black.copy(alpha = 0.3f)
+                ambientColor = CaramelHighlight.copy(alpha = 0.4f),
+                spotColor = ChocolateBgDeep.copy(alpha = 0.5f)
             )
             .clip(shape)
             .background(buttonGradient)
             .border(
                 width = 2.dp,
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.5f), Color.Transparent)
+                    colors = listOf(CreamTextPrimary.copy(alpha = 0.6f), Color.Transparent)
                 ),
                 shape = shape
             )
@@ -187,11 +151,10 @@ fun ClayIconButton(
     icon: ImageVector,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.primary,
+    tint: Color = CreamTextPrimary,
     containerColor: Color? = null
 ) {
-    val isDark = LocalIsDarkTheme.current ?: isSystemInDarkTheme()
-    val bg = containerColor ?: if (isDark) Color(0xFF1E293B) else Color(0xFFF1F5F9)
+    val bg = containerColor ?: ChocolateClaySecondary
 
     ClayButton(
         onClick = onClick,
@@ -224,7 +187,6 @@ fun ClayTextField(
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default
 ) {
-    val isDark = LocalIsDarkTheme.current ?: isSystemInDarkTheme()
     val shape = RoundedCornerShape(26.dp)
 
     OutlinedTextField(
@@ -233,21 +195,23 @@ fun ClayTextField(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = if (isDark) 4.dp else 2.dp,
+                elevation = 4.dp,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.1f)
+                ambientColor = ChocolateBgDeep.copy(alpha = 0.4f)
             ),
-        label = { Text(label) },
-        placeholder = { Text(placeholder) },
-        prefix = prefix?.let { { Text(it) } },
+        label = { Text(label, color = CreamTextSecondary) },
+        placeholder = { Text(placeholder, color = MutedText) },
+        prefix = prefix?.let { { Text(it, color = CreamTextPrimary) } },
         singleLine = singleLine,
         keyboardOptions = keyboardOptions,
         shape = shape,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-            focusedContainerColor = if (isDark) Color(0xFF1E293B) else Color(0xFFF8FAFC),
-            unfocusedContainerColor = if (isDark) Color(0xFF0F172A) else Color(0xFFF1F5F9)
+            focusedBorderColor = CopperAccent,
+            unfocusedBorderColor = EdgeHighlightSubtle.copy(alpha = 0.5f),
+            focusedContainerColor = ChocolateBgSecondary,
+            unfocusedContainerColor = ChocolateBgDeep,
+            focusedTextColor = CreamTextPrimary,
+            unfocusedTextColor = CreamTextPrimary
         )
     )
 }
@@ -257,12 +221,11 @@ fun ClayNavigationBar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
 ) {
-    val isDark = LocalIsDarkTheme.current ?: isSystemInDarkTheme()
     val shape = CircleShape
 
     Surface(
         shape = shape,
-        color = if (isDark) Color(0xFF1E293B) else Color.White,
+        color = ChocolateBgSecondary,
         tonalElevation = 8.dp,
         shadowElevation = 12.dp,
         modifier = modifier
@@ -271,7 +234,7 @@ fun ClayNavigationBar(
                 width = 2.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = if (isDark) 0.35f else 0.9f),
+                        ClayWarmHighlight.copy(alpha = 0.50f),
                         Color.Transparent
                     )
                 ),
@@ -296,7 +259,6 @@ fun ClayChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = LocalIsDarkTheme.current ?: isSystemInDarkTheme()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -307,11 +269,11 @@ fun ClayChip(
     )
 
     val bg by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else if (isDark) Color(0xFF1E293B) else Color(0xFFF1F5F9),
+        targetValue = if (isSelected) ChocolateClayElevated else ChocolateClayBase,
         label = "ChipBg"
     )
     val textColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (isSelected) CreamTextPrimary else CreamTextSecondary,
         label = "ChipText"
     )
 
@@ -329,7 +291,7 @@ fun ClayChip(
             .background(bg)
             .border(
                 width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                color = if (isSelected) CopperAccent else EdgeHighlightSubtle.copy(alpha = 0.4f),
                 shape = CircleShape
             )
             .clickable(
@@ -355,25 +317,24 @@ fun ClayTypeSelector(
     onTypeSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = LocalIsDarkTheme.current ?: isSystemInDarkTheme()
     val isExpense = selectedType == "Expense"
 
-    val expenseColor = if (isDark) ExpenseRedDark else ExpenseRed
-    val incomeColor = if (isDark) IncomeGreenDark else IncomeGreen
+    val expenseColor = TerracottaRed
+    val incomeColor = SageGreen
 
-    val expenseBg = if (isDark) ClayRoseDark else ClayRoseLight
-    val incomeBg = if (isDark) ClayMintDark else ClayMintLight
+    val expenseBg = ChocolateClayElevated
+    val incomeBg = ChocolateClayElevated
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .shadow(6.dp, CircleShape)
             .clip(CircleShape)
-            .background(if (isDark) Color(0xFF0F172A) else Color(0xFFF1F5F9))
+            .background(ChocolateBgDeep)
             .border(
                 width = 2.dp,
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.4f), Color.Transparent)
+                    colors = listOf(ClayWarmHighlight.copy(alpha = 0.4f), Color.Transparent)
                 ),
                 shape = CircleShape
             )
@@ -385,7 +346,7 @@ fun ClayTypeSelector(
             label = "ExpenseBg"
         )
         val activeExpenseText by animateColorAsState(
-            targetValue = if (isExpense) expenseColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            targetValue = if (isExpense) expenseColor else CreamTextSecondary,
             label = "ExpenseText"
         )
 
@@ -412,7 +373,7 @@ fun ClayTypeSelector(
             label = "IncomeBg"
         )
         val activeIncomeText by animateColorAsState(
-            targetValue = if (!isExpense) incomeColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            targetValue = if (!isExpense) incomeColor else CreamTextSecondary,
             label = "IncomeText"
         )
 
