@@ -5,16 +5,28 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -272,7 +285,7 @@ fun MainScreen(
         }
     }
 
-    // Data Management Dialog
+    // Redesigned Data Management Dialog with Modern Action Buttons
     if (showDataManagementDialog) {
         AlertDialog(
             onDismissRequest = { showDataManagementDialog = false },
@@ -280,61 +293,55 @@ fun MainScreen(
                 Text("Data Management", fontWeight = FontWeight.Bold)
             },
             text = {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    TextButton(
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DataManagementActionButton(
+                        icon = Icons.Default.FileDownload,
+                        title = "Export Transactions (CSV)",
+                        subtitle = "Save transaction log to CSV spreadsheet",
                         onClick = {
                             showDataManagementDialog = false
                             csvLauncher.launch("tj_finance_transactions.csv")
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Export Transactions (CSV)")
-                    }
+                        }
+                    )
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    TextButton(
+                    DataManagementActionButton(
+                        icon = Icons.Default.Save,
+                        title = "Create Backup (JSON)",
+                        subtitle = "Create full offline backup file of all data",
                         onClick = {
                             showDataManagementDialog = false
                             backupLauncher.launch("tj_finance_backup.json")
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Create Backup (JSON)")
-                    }
+                        }
+                    )
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    TextButton(
+                    DataManagementActionButton(
+                        icon = Icons.Default.UploadFile,
+                        title = "Restore Backup",
+                        subtitle = "Restore data from a JSON backup file",
                         onClick = {
                             showDataManagementDialog = false
                             restoreLauncher.launch(arrayOf("*/*"))
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Restore Backup")
-                    }
+                        }
+                    )
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    TextButton(
+                    DataManagementActionButton(
+                        icon = Icons.Default.DeleteForever,
+                        title = "Clear All Data",
+                        subtitle = "Permanently delete all stored financial records",
+                        isDestructive = true,
                         onClick = {
                             showDataManagementDialog = false
                             showClearConfirmation = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            "Clear All Data",
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        }
+                    )
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showDataManagementDialog = false }) {
-                    Text("Close")
+                    Text("Close", fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -431,5 +438,66 @@ fun MainScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun DataManagementActionButton(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    isDestructive: Boolean = false
+) {
+    val containerColor = if (isDestructive) {
+        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+    }
+    val contentColor = if (isDestructive) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val iconTint = if (isDestructive) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = containerColor,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isDestructive) MaterialTheme.colorScheme.error.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
