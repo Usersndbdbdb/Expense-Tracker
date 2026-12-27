@@ -47,8 +47,8 @@ import com.tj.expensetracker.ui.components.FinanceSurface
 import com.tj.expensetracker.ui.components.FinanceTextField
 import com.tj.expensetracker.ui.theme.AppVisualStyle
 import com.tj.expensetracker.ui.theme.GlassBackground
+import com.tj.expensetracker.util.CurrencyFormatter
 import com.tj.expensetracker.viewmodel.TransactionViewModel
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,13 +63,8 @@ fun BalanceScreen(
     var amount by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    fun formatAmount(amountPaise: Long): String {
-        val rupees = amountPaise / 100
-        return "₹%,d".format(Locale.US, rupees)
-    }
-
-    val parsedAmount = amount.toDoubleOrNull()
-    val isValidAmount = parsedAmount != null && parsedAmount > 0
+    val amountPaise = CurrencyFormatter.rupeesToPaise(amount)
+    val isValidAmount = amountPaise != null && amountPaise > 0L
 
     Scaffold(
         containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
@@ -138,7 +133,7 @@ fun BalanceScreen(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             Text(
-                                text = formatAmount(balance),
+                                text = CurrencyFormatter.formatInr(balance),
                                 fontSize = 36.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -187,9 +182,8 @@ fun BalanceScreen(
                         ) {
                             Button(
                                 onClick = {
-                                    val rupees = parsedAmount
-                                    if (rupees != null && rupees > 0) {
-                                        viewModel.addToBalance((rupees * 100).toLong())
+                                    if (amountPaise != null && amountPaise > 0L) {
+                                        viewModel.addToBalance(amountPaise)
                                         amount = ""
                                         errorMessage = null
                                     } else {
@@ -208,9 +202,7 @@ fun BalanceScreen(
 
                             OutlinedButton(
                                 onClick = {
-                                    val rupees = parsedAmount
-                                    if (rupees != null && rupees > 0) {
-                                        val amountPaise = (rupees * 100).toLong()
+                                    if (amountPaise != null && amountPaise > 0L) {
                                         if (amountPaise <= balance) {
                                             viewModel.subtractFromBalance(amountPaise)
                                             amount = ""
@@ -235,11 +227,10 @@ fun BalanceScreen(
 
                         FinancePrimaryButton(
                             text = "Set Exact Balance",
-                            enabled = parsedAmount != null && parsedAmount >= 0,
+                            enabled = amountPaise != null && amountPaise >= 0L,
                             onClick = {
-                                val rupees = parsedAmount
-                                if (rupees != null && rupees >= 0) {
-                                    viewModel.setBalance((rupees * 100).toLong())
+                                if (amountPaise != null && amountPaise >= 0L) {
+                                    viewModel.setBalance(amountPaise)
                                     amount = ""
                                     errorMessage = null
                                 } else {

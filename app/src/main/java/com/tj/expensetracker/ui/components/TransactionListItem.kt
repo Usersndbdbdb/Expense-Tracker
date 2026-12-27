@@ -7,18 +7,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Fastfood
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ShoppingBag
@@ -30,11 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tj.expensetracker.data.entity.TransactionEntity
 import com.tj.expensetracker.ui.theme.AppVisualStyle
 import com.tj.expensetracker.ui.theme.ExpenseContainerDark
@@ -46,6 +41,7 @@ import com.tj.expensetracker.ui.theme.IncomeContainerLight
 import com.tj.expensetracker.ui.theme.IncomeGreen
 import com.tj.expensetracker.ui.theme.IncomeGreenDark
 import com.tj.expensetracker.ui.theme.LocalIsDarkTheme
+import com.tj.expensetracker.util.CurrencyFormatter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -73,13 +69,8 @@ fun TransactionListItem(
     }
 
     val icon = getCategoryIcon(transaction.category)
-
-    fun formatAmount(amountPaise: Long): String {
-        val rupees = amountPaise / 100
-        return "₹%,d".format(Locale.US, rupees)
-    }
-
     val formattedDate = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date(transaction.timestamp))
+    val formattedAmount = CurrencyFormatter.formatInr(transaction.amount, includeSymbol = true)
 
     FinanceSurface(
         visualStyle = visualStyle,
@@ -143,7 +134,7 @@ fun TransactionListItem(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = if (isIncome) "+${formatAmount(transaction.amount)}" else "-${formatAmount(transaction.amount)}",
+                    text = if (isIncome) "+$formattedAmount" else "-$formattedAmount",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = accentColor

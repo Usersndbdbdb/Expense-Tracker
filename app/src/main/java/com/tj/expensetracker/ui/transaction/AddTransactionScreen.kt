@@ -34,6 +34,7 @@ import com.tj.expensetracker.ui.components.FinanceChipGroup
 import com.tj.expensetracker.ui.components.FinancePrimaryButton
 import com.tj.expensetracker.ui.components.FinanceTextField
 import com.tj.expensetracker.ui.components.FinanceTypeSelector
+import com.tj.expensetracker.util.CurrencyFormatter
 import com.tj.expensetracker.viewmodel.TransactionViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,8 +53,8 @@ fun AddTransactionScreen(
     val categories = listOf("Food", "Travel", "Other")
     val accounts = listOf("Cash", "UPI", "Bank")
 
-    val parsedAmount = amount.toDoubleOrNull()
-    val isValidAmount = parsedAmount != null && parsedAmount > 0
+    val amountPaise = CurrencyFormatter.rupeesToPaise(amount)
+    val isValidAmount = amountPaise != null && amountPaise > 0L
 
     Scaffold(
         topBar = {
@@ -184,10 +185,8 @@ fun AddTransactionScreen(
                     text = "Save Transaction",
                     enabled = isValidAmount && !isSubmitting,
                     onClick = {
-                        if (isValidAmount && !isSubmitting) {
+                        if (isValidAmount && amountPaise != null && !isSubmitting) {
                             isSubmitting = true
-                            val amountRupees = parsedAmount!!
-                            val amountPaise = (amountRupees * 100).toLong()
 
                             viewModel.addTransaction(
                                 amount = amountPaise,

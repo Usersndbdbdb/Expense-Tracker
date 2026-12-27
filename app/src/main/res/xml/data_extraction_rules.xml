@@ -1,19 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   TJ Finance Offline-First Privacy Policy:
+   Disallows automatic cloud synchronization of financial database and user preferences.
+   Allows manual device-to-device transfer during phone setup.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- Exclude financial database and preferences from cloud auto-backup -->
+        <exclude domain="database" path="expense_tracker_database" />
+        <exclude domain="sharedpref" path="app_settings.xml" />
     </cloud-backup>
-    <!--
+
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <!-- Allow direct encrypted local device-to-device transfer -->
+        <include domain="database" path="expense_tracker_database" />
+        <include domain="sharedpref" path="app_settings.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

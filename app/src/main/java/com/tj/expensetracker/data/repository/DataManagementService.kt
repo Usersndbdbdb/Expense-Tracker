@@ -1,20 +1,23 @@
-
 package com.tj.expensetracker.data.repository
 
 import androidx.room.withTransaction
 import com.tj.expensetracker.data.database.AppDatabase
 import com.tj.expensetracker.data.entity.BalanceEntity
 import com.tj.expensetracker.data.entity.TransactionEntity
+import com.tj.expensetracker.util.CurrencyFormatter
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.BufferedWriter
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.OutputStream
 import java.io.OutputStreamWriter
-import java.io.BufferedWriter
-import java.io.InputStreamReader
-import java.io.BufferedReader
 import java.nio.charset.StandardCharsets
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class DataManagementService(
     private val database: AppDatabase
@@ -24,22 +27,24 @@ class DataManagementService(
 
     suspend fun exportCsv(outputStream: OutputStream) {
         val transactions = transactionDao.getTransactionsForBackup()
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
 
         BufferedWriter(
             OutputStreamWriter(outputStream, StandardCharsets.UTF_8)
         ).use { writer ->
-            writer.write("ID,Date,Type,Amount (INR),Category,Account,Note")
+            writer.write("ID,Date,Timestamp,Type,Amount (INR),Category,Account,Note")
             writer.newLine()
 
             transactions.forEach { transaction ->
+                val formattedDate = dateFormat.format(Date(transaction.timestamp))
+                val formattedAmount = CurrencyFormatter.formatInr(transaction.amount, includeSymbol = false)
+
                 val fields = listOf(
                     transaction.id.toString(),
+                    formattedDate,
                     transaction.timestamp.toString(),
                     transaction.type,
-                    "%.2f".format(
-                        java.util.Locale.US,
-                        transaction.amount / 100.0
-                    ),
+                    formattedAmount,
                     transaction.category,
                     transaction.account,
                     transaction.note.orEmpty()
@@ -51,8 +56,13 @@ class DataManagementService(
         }
     }
 
-    private fun csvEscape(value: String): String {
-        return "\"" + value.replace("\"", "\"\"") + "\""
+    fun csvEscape(value: String): String {
+        var sanitized = value
+        // Prevent CSV formula injection (=, +, -, @, \t, \r at the beginning of a cell)
+        if (sanitized.isNotEmpty() && sanitized[0] in listOf('=', '+', '-', '@', '\t', '\r')) {
+            sanitized = "'$sanitized"
+        }
+        return "\"" + sanitized.replace("\"", "\"\"") + "\""
     }
 
     suspend fun createBackup(outputStream: OutputStream) {
@@ -100,7 +110,7 @@ class DataManagementService(
         ).use { it.readText() }
 
         require(jsonText.isNotBlank()) {
-            "There is no data in the file Bro."
+            "There is no data in the file."
         }
 
         val backup = JSONObject(jsonText)
@@ -113,8 +123,7 @@ class DataManagementService(
             "Unsupported backup version."
         }
 
-        require(backup.has("transactions") &&
-                backup.opt("transactions") is JSONArray) {
+        require(backup.has("transactions") && backup.opt("transactions") is JSONArray) {
             "The backup does not contain a valid transactions list."
         }
 
@@ -128,9 +137,7 @@ class DataManagementService(
 
         for (index in 0 until transactionArray.length()) {
             val item = transactionArray.optJSONObject(index)
-                ?: throw IllegalArgumentException(
-                    "Invalid transaction at item ${index + 1}."
-                )
+                ?: throw IllegalArgumentException("Invalid transaction at item ${index + 1}.")
 
             require(item.has("id") && !item.isNull("id")) {
                 "A transaction is missing its ID."
@@ -148,11 +155,7 @@ class DataManagementService(
             val timestamp = item.getLong("timestamp")
             val category = item.optString("category")
             val account = item.optString("account")
-            val note = if (item.isNull("note")) {
-                null
-            } else {
-                item.optString("note")
-            }
+            val note = if (item.isNull("note")) null else item.optString("note")
 
             require(id > 0 && seenIds.add(id)) {
                 "The backup contains an invalid or duplicate transaction ID."
@@ -185,10 +188,7 @@ class DataManagementService(
             balanceValue == JSONObject.NULL -> null
 
             balanceValue is JSONObject -> {
-                require(
-                    balanceValue.has("amount") &&
-                            !balanceValue.isNull("amount")
-                ) {
+                require(balanceValue.has("amount") && !balanceValue.isNull("amount")) {
                     "The backup balance is invalid."
                 }
 
@@ -197,19 +197,12 @@ class DataManagementService(
                     "The backup contains an invalid balance."
                 }
 
-                BalanceEntity(
-                    id = 1,
-                    amount = amount
-                )
+                BalanceEntity(id = 1, amount = amount)
             }
 
-            else -> throw IllegalArgumentException(
-                "The backup balance has an invalid format."
-            )
+            else -> throw IllegalArgumentException("The backup balance has an invalid format.")
         }
 
-        // Replace both tables atomically: if an operation fails,
-        // Room rolls back the database transaction.
         database.withTransaction {
             transactionDao.deleteAllTransactions()
 

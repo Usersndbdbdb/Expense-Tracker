@@ -44,7 +44,7 @@ import com.tj.expensetracker.ui.theme.IncomeContainerLight
 import com.tj.expensetracker.ui.theme.IncomeGreen
 import com.tj.expensetracker.ui.theme.IncomeGreenDark
 import com.tj.expensetracker.ui.theme.LocalIsDarkTheme
-import java.util.Locale
+import com.tj.expensetracker.util.CurrencyFormatter
 
 @Composable
 fun FinanceSurface(
@@ -81,11 +81,6 @@ fun FinanceBalanceCard(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current ?: false
-
-    fun formatAmount(amountPaise: Long): String {
-        val rupees = amountPaise / 100
-        return "₹%,d".format(Locale.US, rupees)
-    }
 
     FinanceSurface(
         visualStyle = visualStyle,
@@ -145,7 +140,7 @@ fun FinanceBalanceCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             Text(
-                text = formatAmount(currentBalance),
+                text = CurrencyFormatter.formatInr(currentBalance),
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -179,7 +174,7 @@ fun FinanceBalanceCard(
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = formatAmount(bankBalance),
+                    text = CurrencyFormatter.formatInr(bankBalance),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -209,11 +204,6 @@ fun FinanceSummaryCard(
         if (isDark) IncomeContainerDark else IncomeContainerLight
     } else {
         if (isDark) ExpenseContainerDark else ExpenseContainerLight
-    }
-
-    fun formatAmount(amountPaise: Long): String {
-        val rupees = amountPaise / 100
-        return "₹%,d".format(Locale.US, rupees)
     }
 
     FinanceSurface(
@@ -253,7 +243,7 @@ fun FinanceSummaryCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = formatAmount(amount),
+                text = CurrencyFormatter.formatInr(amount),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = accentColor
