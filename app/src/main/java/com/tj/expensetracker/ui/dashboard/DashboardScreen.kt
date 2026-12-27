@@ -1,15 +1,19 @@
 package com.tj.expensetracker.ui.dashboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,27 +40,26 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tj.expensetracker.data.entity.TransactionEntity
 import com.tj.expensetracker.data.model.CategoryConfig
-import com.tj.expensetracker.ui.components.AnimatedPopItem
 import com.tj.expensetracker.ui.components.EmptyStateWidget
 import com.tj.expensetracker.ui.components.FinanceBalanceCard
 import com.tj.expensetracker.ui.components.FinanceSummaryCard
+import com.tj.expensetracker.ui.components.FinanceSurface
 import com.tj.expensetracker.ui.components.TransactionListItem
 import com.tj.expensetracker.ui.theme.AppVisualStyle
 import com.tj.expensetracker.ui.theme.ExpenseRed
@@ -85,22 +88,7 @@ fun DashboardScreen(
     visualStyle: AppVisualStyle
 ) {
     var transactionToDelete by remember { mutableStateOf<TransactionEntity?>(null) }
-
     val listState = rememberLazyListState()
-
-    val scrollOffset by remember {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex == 0) {
-                listState.firstVisibleItemScrollOffset.toFloat()
-            } else {
-                600f
-            }
-        }
-    }
-
-    val balanceCardTranslationY = -(scrollOffset * 0.35f).coerceIn(0f, 100f)
-    val balanceCardAlpha = (1f - (scrollOffset / 400f)).coerceIn(0.15f, 1f)
-    val balanceCardScale = (1f - (scrollOffset / 2000f)).coerceIn(0.92f, 1f)
 
     val bankBalance by viewModel.balance.collectAsStateWithLifecycle()
     val filterState by viewModel.transactionFilter.collectAsStateWithLifecycle()
@@ -166,34 +154,13 @@ fun DashboardScreen(
 
     Scaffold(
         containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "TJ Finance",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "$greeting • $currentDate",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surface
-                )
-            )
-        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddTransaction,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = CircleShape
+                shape = CircleShape,
+                modifier = Modifier.padding(bottom = 70.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -209,33 +176,25 @@ fun DashboardScreen(
                 .padding(paddingValues)
         ) {
             val listContent: @Composable () -> Unit = {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 80.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // 1. Balance Card (Dynamically moves UP and collapses on scroll)
-                    item {
-                        Box(
-                            modifier = Modifier.graphicsLayer {
-                                translationY = balanceCardTranslationY
-                                alpha = balanceCardAlpha
-                                scaleX = balanceCardScale
-                                scaleY = balanceCardScale
-                            }
-                        ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // Main Scrollable List
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 80.dp, bottom = 90.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // 1. Balance Card
+                        item {
                             FinanceBalanceCard(
                                 currentBalance = currentBalance,
                                 bankBalance = bankBalance,
                                 visualStyle = visualStyle
                             )
                         }
-                    }
 
-                    // 2. Income & Expense Summary Cards with Pop Effect
-                    item {
-                        AnimatedPopItem {
+                        // 2. Income & Expense Summary Cards
+                        item {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -257,13 +216,10 @@ fun DashboardScreen(
                                 )
                             }
                         }
-                    }
 
-                    // 3. Search & Filter Bar Section with Pop Effect
-                    item {
-                        AnimatedPopItem {
+                        // 3. Search & Filter Bar Section
+                        item {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                // Search Field
                                 OutlinedTextField(
                                     value = filterState.searchQuery,
                                     onValueChange = { viewModel.setSearchQuery(it) },
@@ -283,14 +239,13 @@ fun DashboardScreen(
                                         }
                                     },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = CircleShape,
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                                         unfocusedBorderColor = MaterialTheme.colorScheme.outline
                                     )
                                 )
 
-                                // Quick Filter Chips Row
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -298,16 +253,15 @@ fun DashboardScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    // Type Filters
                                     listOf("All", "Expense", "Income").forEach { type ->
                                         FilterChip(
                                             selected = filterState.typeFilter == type,
                                             onClick = { viewModel.setTypeFilter(type) },
-                                            label = { Text(type) }
+                                            label = { Text(type) },
+                                            shape = CircleShape
                                         )
                                     }
 
-                                    // Category Dropdown Filter Chip
                                     Box {
                                         FilterChip(
                                             selected = filterState.categoryFilter != "All",
@@ -324,7 +278,8 @@ fun DashboardScreen(
                                                     contentDescription = null,
                                                     modifier = Modifier.size(16.dp)
                                                 )
-                                            }
+                                            },
+                                            shape = CircleShape
                                         )
 
                                         DropdownMenu(
@@ -350,7 +305,6 @@ fun DashboardScreen(
                                         }
                                     }
 
-                                    // Reset Filters Action
                                     if (filterState.isFiltered()) {
                                         TextButton(onClick = { viewModel.resetFilters() }) {
                                             Text("Reset Filters", color = MaterialTheme.colorScheme.error)
@@ -359,105 +313,145 @@ fun DashboardScreen(
                                 }
                             }
                         }
-                    }
 
-                    // 4. Section Header
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (filterState.isFiltered()) "Filtered Transactions (${displayTransactions.size})" else "Transactions History",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-
-                            if (transactions.isNotEmpty()) {
-                                TextButton(onClick = onAnalytics) {
-                                    Text(
-                                        text = "View Analytics",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // 5. Date Grouped Transactions List or Empty State
-                    if (displayTransactions.isEmpty()) {
+                        // 4. Section Header
                         item {
-                            EmptyStateWidget(
-                                title = if (filterState.isFiltered()) "No Matching Transactions" else "No Transactions Yet",
-                                description = if (filterState.isFiltered()) "Try adjusting your search query or filter options." else "Keep track of your spending and income by adding your first transaction.",
-                                visualStyle = visualStyle,
-                                icon = Icons.Default.Receipt,
-                                actionLabel = if (filterState.isFiltered()) "Reset Filters" else "+ Add Transaction",
-                                onActionClick = if (filterState.isFiltered()) {
-                                    { viewModel.resetFilters() }
-                                } else {
-                                    onAddTransaction
-                                }
-                            )
-                        }
-                    } else {
-                        groupedTransactions.forEach { (dateHeader, dayTransactions) ->
-                            val dayIncome = dayTransactions.filter { it.type == "Income" }.sumOf { it.amount }
-                            val dayExpense = dayTransactions.filter { it.type == "Expense" }.sumOf { it.amount }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (filterState.isFiltered()) "Filtered Transactions (${displayTransactions.size})" else "Transactions History",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
 
-                            // Date Group Header
-                            item(key = "header_$dateHeader") {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 8.dp, bottom = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = dateHeader,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        if (dayIncome > 0L) {
-                                            Text(
-                                                text = "+${CurrencyFormatter.formatInr(dayIncome)}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isDark) IncomeGreenDark else IncomeGreen
-                                            )
-                                        }
-                                        if (dayExpense > 0L) {
-                                            Text(
-                                                text = "-${CurrencyFormatter.formatInr(dayExpense)}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isDark) ExpenseRedDark else ExpenseRed
-                                            )
-                                        }
+                                if (transactions.isNotEmpty()) {
+                                    TextButton(onClick = onAnalytics) {
+                                        Text(
+                                            text = "View Analytics",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
                                     }
                                 }
                             }
+                        }
 
-                            // Day Transactions List with Pop-In Scroll Animation
-                            items(
-                                items = dayTransactions,
-                                key = { transaction -> transaction.id }
-                            ) { transaction ->
-                                AnimatedPopItem {
+                        // 5. Date Grouped Transactions List or Empty State
+                        if (displayTransactions.isEmpty()) {
+                            item {
+                                EmptyStateWidget(
+                                    title = if (filterState.isFiltered()) "No Matching Transactions" else "No Transactions Yet",
+                                    description = if (filterState.isFiltered()) "Try adjusting your search query or filter options." else "Keep track of your spending and income by adding your first transaction.",
+                                    visualStyle = visualStyle,
+                                    icon = Icons.Default.Receipt,
+                                    actionLabel = if (filterState.isFiltered()) "Reset Filters" else "+ Add Transaction",
+                                    onActionClick = if (filterState.isFiltered()) {
+                                        { viewModel.resetFilters() }
+                                    } else {
+                                        onAddTransaction
+                                    }
+                                )
+                            }
+                        } else {
+                            groupedTransactions.forEach { (dateHeader, dayTransactions) ->
+                                val dayIncome = dayTransactions.filter { it.type == "Income" }.sumOf { it.amount }
+                                val dayExpense = dayTransactions.filter { it.type == "Expense" }.sumOf { it.amount }
+
+                                item(key = "header_$dateHeader") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp, bottom = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = dateHeader,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            if (dayIncome > 0L) {
+                                                Text(
+                                                    text = "+${CurrencyFormatter.formatInr(dayIncome)}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isDark) IncomeGreenDark else IncomeGreen
+                                                )
+                                            }
+                                            if (dayExpense > 0L) {
+                                                Text(
+                                                    text = "-${CurrencyFormatter.formatInr(dayExpense)}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isDark) ExpenseRedDark else ExpenseRed
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                items(
+                                    items = dayTransactions,
+                                    key = { transaction -> transaction.id }
+                                ) { transaction ->
                                     TransactionListItem(
                                         transaction = transaction,
                                         onDelete = { transactionToDelete = transaction },
                                         onEdit = { onEditTransaction(transaction) },
                                         visualStyle = visualStyle
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Floating Top Header Card (Dynamically translates UP out of view when scrolling down)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .graphicsLayer {
+                                val rawOffset = if (listState.firstVisibleItemIndex == 0) {
+                                    listState.firstVisibleItemScrollOffset.toFloat()
+                                } else {
+                                    300f
+                                }
+                                translationY = -rawOffset.coerceAtMost(180f)
+                                alpha = (1f - (rawOffset / 140f)).coerceIn(0f, 1f)
+                            }
+                    ) {
+                        FinanceSurface(
+                            visualStyle = visualStyle,
+                            shape = CircleShape,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "TJ Finance",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "$greeting • $currentDate",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }

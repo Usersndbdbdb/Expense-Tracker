@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -159,14 +160,7 @@ fun MainScreen(
     val isGlass = visualStyle == AppVisualStyle.GLASS
 
     Scaffold(
-        containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
-        bottomBar = {
-            FinanceBottomNavigation(
-                selectedTab = selectedTab,
-                onTabSelected = { selectedTab = it },
-                visualStyle = visualStyle
-            )
-        }
+        containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -244,6 +238,19 @@ fun MainScreen(
                 }
             } else {
                 tabContent()
+            }
+
+            // Floating Navigation Bar Overlay above background screen content
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+            ) {
+                FinanceBottomNavigation(
+                    selectedTab = selectedTab,
+                    onTabSelected = { selectedTab = it },
+                    visualStyle = visualStyle
+                )
             }
         }
     }
