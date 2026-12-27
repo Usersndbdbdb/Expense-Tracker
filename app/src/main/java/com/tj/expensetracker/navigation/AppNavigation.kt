@@ -149,7 +149,8 @@ fun AppNavigation(
                 budgets = budgets,
                 transactions = transactions,
                 viewModel = planningViewModel,
-                visualStyle = visualStyle
+                visualStyle = visualStyle,
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -163,7 +164,8 @@ fun AppNavigation(
             SavingsGoalsScreen(
                 goals = goals,
                 viewModel = planningViewModel,
-                visualStyle = visualStyle
+                visualStyle = visualStyle,
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -177,7 +179,8 @@ fun AppNavigation(
             RecurringTransactionsScreen(
                 rules = rules,
                 viewModel = planningViewModel,
-                visualStyle = visualStyle
+                visualStyle = visualStyle,
+                onBack = { navController.popBackStack() }
             )
         }
 

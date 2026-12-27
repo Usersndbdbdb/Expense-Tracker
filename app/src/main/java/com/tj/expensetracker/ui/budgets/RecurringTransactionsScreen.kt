@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EventRepeat
@@ -71,7 +72,8 @@ import java.util.Locale
 fun RecurringTransactionsScreen(
     rules: List<RecurringTransactionEntity>,
     viewModel: FinancialPlanningViewModel,
-    visualStyle: AppVisualStyle
+    visualStyle: AppVisualStyle,
+    onBack: (() -> Unit)? = null
 ) {
     val isGlass = visualStyle == AppVisualStyle.GLASS
     val isDark = LocalIsDarkTheme.current ?: false
@@ -97,6 +99,16 @@ fun RecurringTransactionsScreen(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
+                },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surface
