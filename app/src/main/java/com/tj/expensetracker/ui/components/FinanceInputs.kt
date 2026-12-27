@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -59,7 +60,7 @@ fun FinanceTextField(
         prefix = prefix?.let { { Text(it) } },
         singleLine = singleLine,
         keyboardOptions = keyboardOptions,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = MaterialTheme.colorScheme.outline
@@ -85,12 +86,11 @@ fun FinanceTypeSelector(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Expense Option
         val activeExpenseBg by animateColorAsState(
             targetValue = if (isExpense) expenseBg else Color.Transparent,
             label = "ExpenseBg"
@@ -104,7 +104,7 @@ fun FinanceTypeSelector(
             modifier = Modifier
                 .weight(1f)
                 .height(44.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(CircleShape)
                 .background(activeExpenseBg)
                 .clickable { onTypeSelected("Expense") },
             contentAlignment = Alignment.Center
@@ -117,7 +117,6 @@ fun FinanceTypeSelector(
             )
         }
 
-        // Income Option
         val activeIncomeBg by animateColorAsState(
             targetValue = if (!isExpense) incomeBg else Color.Transparent,
             label = "IncomeBg"
@@ -131,7 +130,7 @@ fun FinanceTypeSelector(
             modifier = Modifier
                 .weight(1f)
                 .height(44.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(CircleShape)
                 .background(activeIncomeBg)
                 .clickable { onTypeSelected("Income") },
             contentAlignment = Alignment.Center
@@ -173,12 +172,12 @@ fun FinanceChipGroup(
                     modifier = Modifier
                         .weight(1f)
                         .height(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(CircleShape)
                         .background(bg)
                         .border(
                             width = if (isSelected) 1.dp else 0.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = CircleShape
                         )
                         .clickable { onOptionSelected(option) },
                     contentAlignment = Alignment.Center
@@ -213,15 +212,15 @@ fun FinanceChipGroup(
                 Box(
                     modifier = Modifier
                         .height(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(CircleShape)
                         .background(bg)
                         .border(
                             width = if (isSelected) 1.dp else 0.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = CircleShape
                         )
                         .clickable { onOptionSelected(option) }
-                        .padding(horizontal = 14.dp),
+                        .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -248,8 +247,8 @@ fun FinancePrimaryButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp),
-        shape = RoundedCornerShape(16.dp),
+            .height(54.dp),
+        shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
