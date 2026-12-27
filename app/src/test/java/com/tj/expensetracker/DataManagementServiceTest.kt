@@ -24,6 +24,7 @@ class DataManagementServiceTest {
     fun setUp() {
         val dummyTransactionDao = object : TransactionDao {
             override suspend fun insertTransaction(transaction: TransactionEntity) {}
+            override suspend fun updateTransaction(transaction: TransactionEntity) {}
             override suspend fun insertTransactions(transactions: List<TransactionEntity>) {}
             override suspend fun deleteAllTransactions() {}
             override suspend fun getTransactionsForBackup(): List<TransactionEntity> = emptyList()

@@ -1,7 +1,6 @@
 package com.tj.expensetracker.ui.analytics
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
@@ -52,9 +51,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tj.expensetracker.analytics.AnalyticsCalculator
+import com.tj.expensetracker.analytics.AnalyticsPeriod
 import com.tj.expensetracker.data.entity.AnalyticsFilter
 import com.tj.expensetracker.data.entity.CategoryExpense
 import com.tj.expensetracker.data.entity.DailyExpense
+import com.tj.expensetracker.data.entity.TransactionEntity
+import com.tj.expensetracker.data.model.CategoryConfig
 import com.tj.expensetracker.ui.components.FinanceSurface
 import com.tj.expensetracker.ui.theme.AppVisualStyle
 import com.tj.expensetracker.ui.theme.ExpenseRed
@@ -63,6 +66,7 @@ import com.tj.expensetracker.ui.theme.GlassBackground
 import com.tj.expensetracker.ui.theme.IncomeGreen
 import com.tj.expensetracker.ui.theme.IncomeGreenDark
 import com.tj.expensetracker.ui.theme.LocalIsDarkTheme
+import com.tj.expensetracker.util.CurrencyFormatter
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,20 +80,92 @@ fun AnalyticsScreen(
     totalExpense: Long,
     categoryExpenses: List<CategoryExpense>,
     visualStyle: AppVisualStyle,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    transactions: List<TransactionEntity> = emptyList(),
+    onExportReportClick: (() -> Unit)? = null
 ) {
-    val netChange = totalIncome - totalExpense
     val isGlass = visualStyle == AppVisualStyle.GLASS
     val isDark = LocalIsDarkTheme.current ?: false
 
     var filterMenuExpanded by remember { mutableStateOf(false) }
     var showDateRangePicker by remember { mutableStateOf(false) }
+    var selectedPeriod by remember { mutableStateOf(AnalyticsPeriod.THIS_MONTH) }
 
     val dateRangePickerState = rememberDateRangePickerState()
 
-    fun formatAmount(amountPaise: Long): String {
-        val rupees = amountPaise / 100
-        return "₹%,d".format(Locale.US, rupees)
+    // Calculate dates & analytics bounds
+    val (startBound, endBound) = remember(selectedPeriod, analyticsFilter) {
+        if (analyticsFilter == AnalyticsFilter.CUSTOM) {
+            AnalyticsCalculator.getDateRangeBounds(AnalyticsPeriod.CUSTOM)
+        } else {
+            when (analyticsFilter) {
+                AnalyticsFilter.THIS_MONTH -> AnalyticsCalculator.getDateRangeBounds(AnalyticsPeriod.THIS_MONTH)
+                AnalyticsFilter.LAST_MONTH -> AnalyticsCalculator.getDateRangeBounds(AnalyticsPeriod.LAST_MONTH)
+                AnalyticsFilter.ALL_TIME -> AnalyticsCalculator.getDateRangeBounds(AnalyticsPeriod.ALL_TIME)
+                else -> AnalyticsCalculator.getDateRangeBounds(selectedPeriod)
+            }
+        }
+    }
+
+    // Filter transactions
+    val currentPeriodTxs = remember(transactions, startBound, endBound) {
+        if (startBound == 0L && endBound == Long.MAX_VALUE) transactions
+        else transactions.filter { it.timestamp >= startBound && it.timestamp < endBound }
+    }
+
+    // Calculate Summary metrics
+    val summary = remember(currentPeriodTxs, startBound, endBound, totalIncome, totalExpense) {
+        if (transactions.isNotEmpty()) {
+            AnalyticsCalculator.calculateSummary(transactions, startBound, endBound)
+        } else {
+            val net = totalIncome - totalExpense
+            val rate = if (totalIncome > 0L) ((net.toDouble() / totalIncome.toDouble()) * 100.0).coerceIn(-100.0, 100.0) else 0.0
+            com.tj.expensetracker.analytics.AnalyticsSummary(
+                totalIncomePaise = totalIncome,
+                totalExpensePaise = totalExpense,
+                netSavingsPaise = net,
+                savingsRatePercent = rate
+            )
+        }
+    }
+
+    // Period Comparison
+    val (prevStart, prevEnd) = remember(selectedPeriod, startBound, endBound) {
+        AnalyticsCalculator.getPreviousPeriodBounds(selectedPeriod, startBound, endBound)
+    }
+    val previousPeriodTxs = remember(transactions, prevStart, prevEnd) {
+        if (prevStart == 0L && prevEnd == 0L) emptyList()
+        else transactions.filter { it.timestamp >= prevStart && it.timestamp < prevEnd }
+    }
+    val comparison = remember(currentPeriodTxs, previousPeriodTxs, startBound, endBound, prevStart, prevEnd) {
+        AnalyticsCalculator.calculatePeriodComparison(
+            currentPeriodTxs, startBound, endBound,
+            previousPeriodTxs, prevStart, prevEnd
+        )
+    }
+
+    // Income & Expense Category breakdowns
+    val expenseBreakdown = remember(currentPeriodTxs, categoryExpenses, startBound, endBound) {
+        if (transactions.isNotEmpty()) {
+            AnalyticsCalculator.calculateCategoryBreakdown(transactions, startBound, endBound, isIncome = false)
+        } else {
+            val catTotal = categoryExpenses.sumOf { it.totalAmount }
+            categoryExpenses.map { item ->
+                com.tj.expensetracker.analytics.CategoryAnalyticsItem(
+                    category = item.category,
+                    totalAmountPaise = item.totalAmount,
+                    percentage = if (catTotal > 0) (item.totalAmount.toDouble() / catTotal.toDouble()) * 100.0 else 0.0,
+                    transactionCount = 1,
+                    isIncome = false
+                )
+            }
+        }
+    }
+
+    val incomeBreakdown = remember(currentPeriodTxs, startBound, endBound) {
+        if (transactions.isNotEmpty()) {
+            AnalyticsCalculator.calculateCategoryBreakdown(transactions, startBound, endBound, isIncome = true)
+        } else emptyList()
     }
 
     if (showDateRangePicker) {
@@ -103,6 +179,7 @@ fun AnalyticsScreen(
                         val end = dateRangePickerState.selectedEndDateMillis
                         if (start != null && end != null && end >= start) {
                             onCustomRangeChange(start, end)
+                            selectedPeriod = AnalyticsPeriod.CUSTOM
                             showDateRangePicker = false
                         }
                     }
@@ -144,6 +221,17 @@ fun AnalyticsScreen(
                         )
                     }
                 },
+                actions = {
+                    if (onExportReportClick != null) {
+                        IconButton(onClick = onExportReportClick) {
+                            Icon(
+                                imageVector = Icons.Default.Download,
+                                contentDescription = "Export Report",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surface
                 )
@@ -161,7 +249,7 @@ fun AnalyticsScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Filter Selector Pill
+                    // Date Period Selector Dropdown
                     item {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
@@ -179,11 +267,16 @@ fun AnalyticsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = when (analyticsFilter) {
-                                            AnalyticsFilter.THIS_MONTH -> "Period: This Month"
-                                            AnalyticsFilter.LAST_MONTH -> "Period: Last Month"
-                                            AnalyticsFilter.ALL_TIME -> "Period: All Time"
-                                            AnalyticsFilter.CUSTOM -> "Period: Custom Range"
+                                        text = when (selectedPeriod) {
+                                            AnalyticsPeriod.THIS_WEEK -> "Period: This Week"
+                                            AnalyticsPeriod.THIS_MONTH -> "Period: This Month"
+                                            AnalyticsPeriod.LAST_MONTH -> "Period: Last Month"
+                                            AnalyticsPeriod.LAST_3_MONTHS -> "Period: Last 3 Months"
+                                            AnalyticsPeriod.LAST_6_MONTHS -> "Period: Last 6 Months"
+                                            AnalyticsPeriod.THIS_YEAR -> "Period: This Year"
+                                            AnalyticsPeriod.LAST_YEAR -> "Period: Last Year"
+                                            AnalyticsPeriod.ALL_TIME -> "Period: All Time"
+                                            AnalyticsPeriod.CUSTOM -> "Period: Custom Range"
                                         },
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -195,8 +288,17 @@ fun AnalyticsScreen(
                                 onDismissRequest = { filterMenuExpanded = false }
                             ) {
                                 DropdownMenuItem(
+                                    text = { Text("This Week") },
+                                    onClick = {
+                                        selectedPeriod = AnalyticsPeriod.THIS_WEEK
+                                        onFilterChange(AnalyticsFilter.THIS_MONTH)
+                                        filterMenuExpanded = false
+                                    }
+                                )
+                                DropdownMenuItem(
                                     text = { Text("This Month") },
                                     onClick = {
+                                        selectedPeriod = AnalyticsPeriod.THIS_MONTH
                                         onFilterChange(AnalyticsFilter.THIS_MONTH)
                                         filterMenuExpanded = false
                                     }
@@ -204,13 +306,43 @@ fun AnalyticsScreen(
                                 DropdownMenuItem(
                                     text = { Text("Last Month") },
                                     onClick = {
+                                        selectedPeriod = AnalyticsPeriod.LAST_MONTH
                                         onFilterChange(AnalyticsFilter.LAST_MONTH)
+                                        filterMenuExpanded = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Last 3 Months") },
+                                    onClick = {
+                                        selectedPeriod = AnalyticsPeriod.LAST_3_MONTHS
+                                        filterMenuExpanded = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Last 6 Months") },
+                                    onClick = {
+                                        selectedPeriod = AnalyticsPeriod.LAST_6_MONTHS
+                                        filterMenuExpanded = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("This Year") },
+                                    onClick = {
+                                        selectedPeriod = AnalyticsPeriod.THIS_YEAR
+                                        filterMenuExpanded = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Last Year") },
+                                    onClick = {
+                                        selectedPeriod = AnalyticsPeriod.LAST_YEAR
                                         filterMenuExpanded = false
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("All Time") },
                                     onClick = {
+                                        selectedPeriod = AnalyticsPeriod.ALL_TIME
                                         onFilterChange(AnalyticsFilter.ALL_TIME)
                                         filterMenuExpanded = false
                                     }
@@ -226,7 +358,7 @@ fun AnalyticsScreen(
                         }
                     }
 
-                    // Summary Income & Expense Row
+                    // Financial Summary Metrics Cards Grid
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -244,7 +376,7 @@ fun AnalyticsScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = formatAmount(totalIncome),
+                                        text = CurrencyFormatter.formatInr(summary.totalIncomePaise),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isDark) IncomeGreenDark else IncomeGreen
@@ -264,7 +396,7 @@ fun AnalyticsScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = formatAmount(totalExpense),
+                                        text = CurrencyFormatter.formatInr(summary.totalExpensePaise),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isDark) ExpenseRedDark else ExpenseRed
@@ -274,7 +406,7 @@ fun AnalyticsScreen(
                         }
                     }
 
-                    // Net Change Card
+                    // Net Savings & Savings Rate Card
                     item {
                         FinanceSurface(
                             visualStyle = visualStyle,
@@ -291,13 +423,13 @@ fun AnalyticsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(
-                                        imageVector = if (netChange >= 0) Icons.Default.TrendingUp else Icons.Default.TrendingDown,
+                                        imageVector = if (summary.netSavingsPaise >= 0) Icons.Default.TrendingUp else Icons.Default.TrendingDown,
                                         contentDescription = null,
-                                        tint = if (netChange >= 0) (if (isDark) IncomeGreenDark else IncomeGreen) else (if (isDark) ExpenseRedDark else ExpenseRed),
+                                        tint = if (summary.netSavingsPaise >= 0) (if (isDark) IncomeGreenDark else IncomeGreen) else (if (isDark) ExpenseRedDark else ExpenseRed),
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = "Net Period Cash Flow",
+                                        text = "Net Period Savings / Cash Flow",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -307,24 +439,126 @@ fun AnalyticsScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 Text(
-                                    text = formatAmount(netChange),
+                                    text = CurrencyFormatter.formatInr(summary.netSavingsPaise),
                                     fontSize = 28.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (netChange >= 0) (if (isDark) IncomeGreenDark else IncomeGreen) else (if (isDark) ExpenseRedDark else ExpenseRed)
+                                    color = if (summary.netSavingsPaise >= 0) (if (isDark) IncomeGreenDark else IncomeGreen) else (if (isDark) ExpenseRedDark else ExpenseRed)
                                 )
 
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
 
-                                Text(
-                                    text = if (netChange >= 0) "Net Savings & Income Surplus" else "Net Deficit for Selected Period",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "Savings Rate: %.1f%%".format(Locale.US, summary.savingsRatePercent),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
                             }
                         }
                     }
 
-                    // Spending Trend Chart
+                    // Secondary Financial Indicators (Avg Daily Expense & Avg Transaction Value)
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            FinanceSurface(
+                                visualStyle = visualStyle,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Text(
+                                        text = "Avg Daily Expense",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = CurrencyFormatter.formatInr(summary.avgDailyExpensePaise),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            FinanceSurface(
+                                visualStyle = visualStyle,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Text(
+                                        text = "Avg Transaction Value",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = CurrencyFormatter.formatInr(summary.avgTransactionValuePaise),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Period-over-Period Comparison Banner
+                    if (prevStart > 0L) {
+                        item {
+                            FinanceSurface(
+                                visualStyle = visualStyle,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(
+                                        text = "Period vs Previous Equivalent Period",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column {
+                                            Text("Income Change", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(
+                                                text = "${CurrencyFormatter.formatInr(comparison.incomeChangePaise)} (${"%.1f%%".format(Locale.US, comparison.incomeChangePercent)})",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (comparison.incomeChangePaise >= 0) (if (isDark) IncomeGreenDark else IncomeGreen) else (if (isDark) ExpenseRedDark else ExpenseRed)
+                                            )
+                                        }
+
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text("Expense Change", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(
+                                                text = "${CurrencyFormatter.formatInr(comparison.expenseChangePaise)} (${"%.1f%%".format(Locale.US, comparison.expenseChangePercent)})",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (comparison.expenseChangePaise <= 0) (if (isDark) IncomeGreenDark else IncomeGreen) else (if (isDark) ExpenseRedDark else ExpenseRed)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Daily Spending Trend Chart
                     item {
                         Text(
                             text = "Daily Spending Trend",
@@ -348,7 +582,7 @@ fun AnalyticsScreen(
                     // Expense Category Breakdown
                     item {
                         Text(
-                            text = "Expense Breakdown",
+                            text = "Expense Category Breakdown",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -366,24 +600,12 @@ fun AnalyticsScreen(
                         }
                     }
 
-                    // Category Details List
-                    if (categoryExpenses.isNotEmpty()) {
-                        item {
-                            Text(
-                                text = "Category Details",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
+                    // Expense Category Details List
+                    if (expenseBreakdown.isNotEmpty()) {
                         items(
-                            items = categoryExpenses,
-                            key = { it.category }
+                            items = expenseBreakdown,
+                            key = { "exp_${it.category}" }
                         ) { item ->
-                            val categoryTotal = categoryExpenses.sumOf { it.totalAmount }
-                            val percentage = item.totalAmount.toDouble() / categoryTotal.toDouble() * 100.0
-
                             FinanceSurface(
                                 visualStyle = visualStyle,
                                 modifier = Modifier.fillMaxWidth()
@@ -395,25 +617,117 @@ fun AnalyticsScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = item.category,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = String.format(Locale.US, "%.1f%% of total expenses", percentage),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = CategoryConfig.getCategoryIcon(item.category),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column {
+                                            Text(
+                                                text = item.category,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = String.format(Locale.US, "%.1f%% • %d transactions", item.percentage, item.transactionCount),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
 
                                     Text(
-                                        text = formatAmount(item.totalAmount),
+                                        text = CurrencyFormatter.formatInr(item.totalAmountPaise),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Income Category Analysis
+                    if (incomeBreakdown.isNotEmpty()) {
+                        item {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Income Category Distribution",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        items(
+                            items = incomeBreakdown,
+                            key = { "inc_${it.category}" }
+                        ) { item ->
+                            FinanceSurface(
+                                visualStyle = visualStyle,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = CategoryConfig.getCategoryIcon(item.category),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column {
+                                            Text(
+                                                text = item.category,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = String.format(Locale.US, "%.1f%% of total income", item.percentage),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
+                                    Text(
+                                        text = "+${CurrencyFormatter.formatInr(item.totalAmountPaise)}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDark) IncomeGreenDark else IncomeGreen
                                     )
                                 }
                             }

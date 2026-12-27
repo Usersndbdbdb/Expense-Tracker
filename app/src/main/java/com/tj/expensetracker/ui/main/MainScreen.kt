@@ -123,6 +123,25 @@ fun MainScreen(
         }
     }
 
+    val reportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: error("Could not open the selected file.")
+                        output.use { dataService.exportFinancialReportCsv(it) }
+                    }
+                    Toast.makeText(context, "Financial report exported successfully", Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    Toast.makeText(context, "Report export failed: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     val restoreLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -179,7 +198,11 @@ fun MainScreen(
                             totalExpense = totalExpense,
                             categoryExpenses = categoryExpenses,
                             visualStyle = visualStyle,
-                            onBack = { selectedTab = 0 }
+                            onBack = { selectedTab = 0 },
+                            transactions = transactions,
+                            onExportReportClick = {
+                                reportLauncher.launch("tj_finance_report.csv")
+                            }
                         )
                     }
                     2 -> {

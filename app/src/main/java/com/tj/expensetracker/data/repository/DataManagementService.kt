@@ -1,6 +1,7 @@
 package com.tj.expensetracker.data.repository
 
 import androidx.room.withTransaction
+import com.tj.expensetracker.analytics.AnalyticsCalculator
 import com.tj.expensetracker.data.database.AppDatabase
 import com.tj.expensetracker.data.entity.BalanceEntity
 import com.tj.expensetracker.data.entity.TransactionEntity
@@ -36,6 +37,113 @@ class DataManagementService(
             writer.newLine()
 
             transactions.forEach { transaction ->
+                val formattedDate = dateFormat.format(Date(transaction.timestamp))
+                val formattedAmount = CurrencyFormatter.formatInr(transaction.amount, includeSymbol = false)
+
+                val fields = listOf(
+                    transaction.id.toString(),
+                    formattedDate,
+                    transaction.timestamp.toString(),
+                    transaction.type,
+                    formattedAmount,
+                    transaction.category,
+                    transaction.account,
+                    transaction.note.orEmpty()
+                )
+
+                writer.write(fields.joinToString(",") { csvEscape(it) })
+                writer.newLine()
+            }
+        }
+    }
+
+    suspend fun exportFinancialReportCsv(
+        outputStream: OutputStream,
+        startDate: Long = 0L,
+        endDate: Long = Long.MAX_VALUE
+    ) {
+        val allTransactions = transactionDao.getTransactionsForBackup()
+        val filtered = if (startDate == 0L && endDate == Long.MAX_VALUE) {
+            allTransactions
+        } else {
+            allTransactions.filter { it.timestamp >= startDate && it.timestamp < endDate }
+        }
+
+        val summary = AnalyticsCalculator.calculateSummary(filtered, startDate, endDate)
+        val expenseBreakdown = AnalyticsCalculator.calculateCategoryBreakdown(filtered, startDate, endDate, isIncome = false)
+        val incomeBreakdown = AnalyticsCalculator.calculateCategoryBreakdown(filtered, startDate, endDate, isIncome = true)
+
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+        val dateLabelFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+        val periodLabel = if (startDate == 0L && endDate == Long.MAX_VALUE) "All Time"
+        else "${dateLabelFormat.format(Date(startDate))} to ${dateLabelFormat.format(Date(endDate - 1))}"
+
+        BufferedWriter(
+            OutputStreamWriter(outputStream, StandardCharsets.UTF_8)
+        ).use { writer ->
+            // Header Section
+            writer.write("TJ FINANCE FINANCIAL REPORT")
+            writer.newLine()
+            writer.write("Generated Date,${csvEscape(dateFormat.format(Date()))}")
+            writer.newLine()
+            writer.write("Selected Period,${csvEscape(periodLabel)}")
+            writer.newLine()
+            writer.write("Total Income,${csvEscape(CurrencyFormatter.formatInr(summary.totalIncomePaise))}")
+            writer.newLine()
+            writer.write("Total Expenses,${csvEscape(CurrencyFormatter.formatInr(summary.totalExpensePaise))}")
+            writer.newLine()
+            writer.write("Net Savings,${csvEscape(CurrencyFormatter.formatInr(summary.netSavingsPaise))}")
+            writer.newLine()
+            writer.write("Savings Rate,${csvEscape("%.2f%%".format(Locale.US, summary.savingsRatePercent))}")
+            writer.newLine()
+            writer.write("Total Transactions,${summary.incomeTransactionCount + summary.expenseTransactionCount}")
+            writer.newLine()
+            writer.newLine()
+
+            // Expense Breakdown Section
+            writer.write("EXPENSE CATEGORY BREAKDOWN")
+            writer.newLine()
+            writer.write("Category,Total Amount (INR),Percentage,Transaction Count")
+            writer.newLine()
+            expenseBreakdown.forEach { item ->
+                writer.write(
+                    listOf(
+                        item.category,
+                        CurrencyFormatter.formatInr(item.totalAmountPaise, includeSymbol = false),
+                        "%.2f%%".format(Locale.US, item.percentage),
+                        item.transactionCount.toString()
+                    ).joinToString(",") { csvEscape(it) }
+                )
+                writer.newLine()
+            }
+            writer.newLine()
+
+            // Income Breakdown Section
+            writer.write("INCOME CATEGORY BREAKDOWN")
+            writer.newLine()
+            writer.write("Category,Total Amount (INR),Percentage,Transaction Count")
+            writer.newLine()
+            incomeBreakdown.forEach { item ->
+                writer.write(
+                    listOf(
+                        item.category,
+                        CurrencyFormatter.formatInr(item.totalAmountPaise, includeSymbol = false),
+                        "%.2f%%".format(Locale.US, item.percentage),
+                        item.transactionCount.toString()
+                    ).joinToString(",") { csvEscape(it) }
+                )
+                writer.newLine()
+            }
+            writer.newLine()
+
+            // Transactions Table
+            writer.write("DETAILED TRANSACTIONS")
+            writer.newLine()
+            writer.write("ID,Date,Timestamp,Type,Amount (INR),Category,Account,Note")
+            writer.newLine()
+
+            filtered.forEach { transaction ->
                 val formattedDate = dateFormat.format(Date(transaction.timestamp))
                 val formattedAmount = CurrencyFormatter.formatInr(transaction.amount, includeSymbol = false)
 

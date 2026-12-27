@@ -103,6 +103,7 @@ fun AppNavigation(
             val totalIncome by transactionViewModel.filteredIncome.collectAsStateWithLifecycle()
             val totalExpense by transactionViewModel.filteredExpense.collectAsStateWithLifecycle()
             val categoryExpenses by transactionViewModel.filteredCategoryExpenses.collectAsStateWithLifecycle()
+            val transactions by transactionViewModel.transactions.collectAsStateWithLifecycle()
 
             AnalyticsScreen(
                 dailyExpenses = dailyExpenses,
@@ -119,7 +120,8 @@ fun AppNavigation(
                 visualStyle = visualStyle,
                 onBack = {
                     navController.popBackStack()
-                }
+                },
+                transactions = transactions
             )
         }
     }
