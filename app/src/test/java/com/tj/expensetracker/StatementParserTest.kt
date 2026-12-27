@@ -3,7 +3,6 @@ package com.tj.expensetracker
 import com.tj.expensetracker.importstatement.StatementParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -58,6 +57,29 @@ class StatementParserTest {
 
         assertEquals("2024-07-24", date1Str)
         assertEquals("2024-07-24", date2Str)
+    }
+
+    @Test
+    fun testParseCsvStatement_phonePeDateIstFormat() {
+        val csv = """
+            PhonePe Transaction Statement
+            Account: XXXXXXXX1234
+            
+            Date (IST),Transaction Details,Type,Amount,Status,Txn ID
+            "Jul 15, 2024 3:30 pm",Paid to D-Mart,DEBIT,₹1500.00,SUCCESS,T240715153000
+            "10/05/2024 9:15:00 am",Received from John,CREDIT,₹500.00,SUCCESS,T240510091500
+        """.trimIndent()
+
+        val inputStream = ByteArrayInputStream(csv.toByteArray())
+        val preview = StatementParser.parseCsvStatement(inputStream)
+
+        assertEquals(2, preview.totalDetected)
+        assertEquals(150000L, preview.totalExpensePaise)
+        assertEquals(50000L, preview.totalIncomePaise)
+
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        assertEquals("2024-07-15", fmt.format(preview.transactions[0].timestamp))
+        assertEquals("2024-05-10", fmt.format(preview.transactions[1].timestamp))
     }
 
     @Test

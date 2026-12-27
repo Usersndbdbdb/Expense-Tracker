@@ -34,6 +34,61 @@ data class StatementImportPreview(
 
 object StatementParser {
 
+    private val dateFormats = listOf(
+        // PhonePe, GPay & Paytm 12-Hour AM/PM Formats (single & double digit hours)
+        SimpleDateFormat("MMM dd, yyyy h:mm:ss a", Locale.US),
+        SimpleDateFormat("MMM dd, yyyy, h:mm:ss a", Locale.US),
+        SimpleDateFormat("MMM d, yyyy h:mm:ss a", Locale.US),
+        SimpleDateFormat("MMM d, yyyy, h:mm:ss a", Locale.US),
+        SimpleDateFormat("MMM dd, yyyy h:mm a", Locale.US),
+        SimpleDateFormat("MMM dd, yyyy, h:mm a", Locale.US),
+        SimpleDateFormat("MMM d, yyyy h:mm a", Locale.US),
+        SimpleDateFormat("MMM d, yyyy, h:mm a", Locale.US),
+
+        SimpleDateFormat("dd MMM yyyy, h:mm:ss a", Locale.US),
+        SimpleDateFormat("dd MMM yyyy h:mm:ss a", Locale.US),
+        SimpleDateFormat("dd MMM yyyy, h:mm a", Locale.US),
+        SimpleDateFormat("dd MMM yyyy h:mm a", Locale.US),
+        SimpleDateFormat("d MMM yyyy, h:mm a", Locale.US),
+        SimpleDateFormat("d MMM yyyy h:mm a", Locale.US),
+
+        SimpleDateFormat("dd-MMM-yyyy, h:mm a", Locale.US),
+        SimpleDateFormat("dd-MMM-yyyy h:mm a", Locale.US),
+        SimpleDateFormat("dd-MMM-yyyy, h:mm:ss a", Locale.US),
+        SimpleDateFormat("dd-MMM-yyyy h:mm:ss a", Locale.US),
+
+        // Date-Only Formats
+        SimpleDateFormat("MMM dd, yyyy", Locale.US),
+        SimpleDateFormat("MMM d, yyyy", Locale.US),
+        SimpleDateFormat("dd MMM yyyy", Locale.US),
+        SimpleDateFormat("d MMM yyyy", Locale.US),
+        SimpleDateFormat("dd-MMM-yyyy", Locale.US),
+        SimpleDateFormat("dd-MMM-yy", Locale.US),
+        SimpleDateFormat("MMM-dd-yyyy", Locale.US),
+
+        // ISO & 24-Hour Formats
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US),
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US),
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US),
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US),
+        SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US),
+        SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US),
+        SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.US),
+        SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US),
+        SimpleDateFormat("MM/dd/yyyy HH:mm:ss", Locale.US),
+        SimpleDateFormat("MM/dd/yyyy HH:mm", Locale.US),
+
+        // Numeric Formats
+        SimpleDateFormat("yyyy-MM-dd", Locale.US),
+        SimpleDateFormat("dd/MM/yyyy", Locale.US),
+        SimpleDateFormat("dd-MM-yyyy", Locale.US),
+        SimpleDateFormat("MM/dd/yyyy", Locale.US),
+        SimpleDateFormat("dd/MM/yy", Locale.US),
+        SimpleDateFormat("dd-MM-yy", Locale.US),
+        SimpleDateFormat("MM/dd/yy", Locale.US),
+        SimpleDateFormat("yyyy/MM/dd", Locale.US)
+    )
+
     fun parseCsvStatement(
         inputStream: InputStream,
         existingReferenceIds: Set<String> = emptySet()
@@ -47,61 +102,6 @@ object StatementParser {
 
         val parsedList = mutableListOf<ParsedStatementTransaction>()
 
-        val dateFormats = listOf(
-            // Single & Double Digit Hours (h:mm:ss a / h:mm a)
-            SimpleDateFormat("MMM dd, yyyy h:mm:ss a", Locale.US),
-            SimpleDateFormat("MMM dd, yyyy, h:mm:ss a", Locale.US),
-            SimpleDateFormat("MMM d, yyyy h:mm:ss a", Locale.US),
-            SimpleDateFormat("MMM d, yyyy, h:mm:ss a", Locale.US),
-            SimpleDateFormat("MMM dd, yyyy h:mm a", Locale.US),
-            SimpleDateFormat("MMM dd, yyyy, h:mm a", Locale.US),
-            SimpleDateFormat("MMM d, yyyy h:mm a", Locale.US),
-            SimpleDateFormat("MMM d, yyyy, h:mm a", Locale.US),
-
-            SimpleDateFormat("dd MMM yyyy, h:mm:ss a", Locale.US),
-            SimpleDateFormat("dd MMM yyyy h:mm:ss a", Locale.US),
-            SimpleDateFormat("dd MMM yyyy, h:mm a", Locale.US),
-            SimpleDateFormat("dd MMM yyyy h:mm a", Locale.US),
-            SimpleDateFormat("d MMM yyyy, h:mm a", Locale.US),
-            SimpleDateFormat("d MMM yyyy h:mm a", Locale.US),
-
-            SimpleDateFormat("dd-MMM-yyyy, h:mm a", Locale.US),
-            SimpleDateFormat("dd-MMM-yyyy h:mm a", Locale.US),
-            SimpleDateFormat("dd-MMM-yyyy, h:mm:ss a", Locale.US),
-            SimpleDateFormat("dd-MMM-yyyy h:mm:ss a", Locale.US),
-
-            // Date-Only Formats
-            SimpleDateFormat("MMM dd, yyyy", Locale.US),
-            SimpleDateFormat("MMM d, yyyy", Locale.US),
-            SimpleDateFormat("dd MMM yyyy", Locale.US),
-            SimpleDateFormat("d MMM yyyy", Locale.US),
-            SimpleDateFormat("dd-MMM-yyyy", Locale.US),
-            SimpleDateFormat("dd-MMM-yy", Locale.US),
-            SimpleDateFormat("MMM-dd-yyyy", Locale.US),
-
-            // ISO & Numeric Formats
-            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US),
-            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US),
-            SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US),
-            SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US),
-            SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US),
-            SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US),
-            SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.US),
-            SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US),
-            SimpleDateFormat("MM/dd/yyyy HH:mm:ss", Locale.US),
-            SimpleDateFormat("MM/dd/yyyy HH:mm", Locale.US),
-
-            // Numeric Date-Only Formats
-            SimpleDateFormat("yyyy-MM-dd", Locale.US),
-            SimpleDateFormat("dd/MM/yyyy", Locale.US),
-            SimpleDateFormat("dd-MM-yyyy", Locale.US),
-            SimpleDateFormat("MM/dd/yyyy", Locale.US),
-            SimpleDateFormat("dd/MM/yy", Locale.US),
-            SimpleDateFormat("dd-MM-yy", Locale.US),
-            SimpleDateFormat("MM/dd/yy", Locale.US),
-            SimpleDateFormat("yyyy/MM/dd", Locale.US)
-        )
-
         // Find header line
         var headerIndex = -1
         var dateIdx = -1
@@ -111,19 +111,23 @@ object StatementParser {
         var descIdx = -1
         var refIdx = -1
 
-        for (i in 0 until minOf(10, lines.size)) {
+        for (i in 0 until minOf(15, lines.size)) {
             val tokens = parseCsvLine(lines[i])
-            val lowerTokens = tokens.map { it.lowercase() }
-            if (lowerTokens.any { it.contains("date") || it.contains("time") || it.contains("amount") || it.contains("type") || it.contains("description") }) {
+            val lowerTokens = tokens.map { it.lowercase().trim() }
+
+            val hasDate = lowerTokens.any { it.contains("date") || it.contains("time") || it.contains("timestamp") }
+            val hasAmountOrType = lowerTokens.any { it.contains("amount") || it.contains("type") || it.contains("cr/dr") || it.contains("paid") || it.contains("value") }
+
+            if (hasDate && hasAmountOrType) {
                 headerIndex = i
                 for (j in lowerTokens.indices) {
                     val t = lowerTokens[j]
-                    if (t.contains("date") || t.contains("time") || t.contains("timestamp")) dateIdx = j
-                    else if (t.contains("type") || t.contains("transaction type") || t.contains("cr/dr")) typeIdx = j
-                    else if (t.contains("amount") || t.contains("value") || t.contains("paid")) amountIdx = j
-                    else if (t.contains("status")) statusIdx = j
-                    else if (t.contains("description") || t.contains("note") || t.contains("merchant") || t.contains("particulars") || t.contains("remark") || t.contains("biller")) descIdx = j
-                    else if (t.contains("ref") || t.contains("reference") || t.contains("txn") || t.contains("transaction id") || t.contains("utr")) refIdx = j
+                    if (dateIdx == -1 && (t.contains("date") || t.contains("time") || t.contains("timestamp"))) dateIdx = j
+                    else if (typeIdx == -1 && (t.contains("type") || t.contains("cr/dr") || t.contains("debit/credit"))) typeIdx = j
+                    else if (amountIdx == -1 && (t.contains("amount") || t.contains("value") || t.contains("paid"))) amountIdx = j
+                    else if (statusIdx == -1 && t.contains("status")) statusIdx = j
+                    else if (descIdx == -1 && (t.contains("description") || t.contains("details") || t.contains("note") || t.contains("merchant") || t.contains("particulars") || t.contains("remark") || t.contains("biller") || t.contains("name"))) descIdx = j
+                    else if (refIdx == -1 && (t.contains("ref") || t.contains("reference") || t.contains("txn") || t.contains("transaction id") || t.contains("utr"))) refIdx = j
                 }
                 break
             }
@@ -150,88 +154,60 @@ object StatementParser {
             var description = ""
             var referenceId: String? = null
 
-            if (headerIndex != -1) {
-                // Header-guided parsing
-                if (dateIdx in tokens.indices) {
-                    val rawDate = tokens[dateIdx]
-                        .replace("\"", "")
-                        .replace("IST", "")
-                        .replace("UTC", "")
-                        .replace("\u00A0", " ")
-                        .trim()
+            // 1. Resolve Date / Timestamp (Try header dateIdx first, fallback to token scan)
+            if (dateIdx in tokens.indices) {
+                val rawDate = cleanDateToken(tokens[dateIdx])
+                timestamp = parseTimestampString(rawDate)
+            }
 
-                    for (fmt in dateFormats) {
-                        runCatching {
-                            val parsed = fmt.parse(rawDate)
-                            if (parsed != null) {
-                                timestamp = parsed.time
-                            }
-                        }
-                        if (timestamp != -1L) break
-                    }
-
-                    if (timestamp == -1L) {
-                        timestamp = extractTimestampFromRawString(rawDate)
-                    }
-                }
-
-                if (typeIdx in tokens.indices) {
-                    val rawType = tokens[typeIdx].uppercase()
-                    if (rawType.contains("INCOME") || rawType.contains("CREDIT") || rawType.contains("RECEIVED") || rawType.startsWith("+")) {
-                        type = "Income"
-                    }
-                }
-
-                if (amountIdx in tokens.indices) {
-                    val paise = CurrencyFormatter.rupeesToPaise(tokens[amountIdx].replace("₹", "").replace(",", "").trim())
-                    if (paise != null) amountPaise = paise
-                }
-
-                if (descIdx in tokens.indices) {
-                    description = tokens[descIdx]
-                }
-
-                if (refIdx in tokens.indices) {
-                    referenceId = tokens[refIdx].ifBlank { null }
-                }
-            } else {
-                // Fallback token scanner
+            if (timestamp == -1L) {
                 for (token in tokens) {
-                    val clean = token
-                        .replace("\"", "")
-                        .replace("IST", "")
-                        .replace("UTC", "")
-                        .replace("\u00A0", " ")
-                        .trim()
-
-                    if (timestamp == -1L) {
-                        for (fmt in dateFormats) {
-                            runCatching {
-                                val parsed = fmt.parse(clean)
-                                if (parsed != null) {
-                                    timestamp = parsed.time
-                                }
-                            }
-                            if (timestamp != -1L) break
-                        }
-                        if (timestamp == -1L) {
-                            val regexTs = extractTimestampFromRawString(clean)
-                            if (regexTs != -1L) timestamp = regexTs
-                        }
+                    val clean = cleanDateToken(token)
+                    val ts = parseTimestampString(clean)
+                    if (ts != -1L) {
+                        timestamp = ts
+                        break
                     }
+                }
+            }
 
+            // 2. Resolve Type (Income vs Expense)
+            if (typeIdx in tokens.indices) {
+                val rawType = tokens[typeIdx].uppercase()
+                if (rawType.contains("INCOME") || rawType.contains("CREDIT") || rawType.contains("RECEIVED") || rawType.contains("DEPOSIT") || rawType.startsWith("+")) {
+                    type = "Income"
+                }
+            }
+
+            // 3. Resolve Amount
+            if (amountIdx in tokens.indices) {
+                val paise = CurrencyFormatter.rupeesToPaise(tokens[amountIdx].replace("₹", "").replace(",", "").trim())
+                if (paise != null) amountPaise = paise
+            }
+
+            // 4. Resolve Description & Reference ID
+            if (descIdx in tokens.indices) {
+                description = tokens[descIdx]
+            }
+
+            if (refIdx in tokens.indices) {
+                referenceId = tokens[refIdx].ifBlank { null }
+            }
+
+            // Fallback scanner if header-guided values were missing
+            if (amountPaise == 0L || description.isEmpty()) {
+                for (token in tokens) {
+                    val clean = token.trim()
                     if (amountPaise == 0L) {
                         val paise = CurrencyFormatter.rupeesToPaise(clean.replace("₹", "").replace(",", "").trim())
                         if (paise != null && paise > 0L) amountPaise = paise
                     }
-
                     if (clean.equals("CREDIT", ignoreCase = true) || clean.equals("INCOME", ignoreCase = true) || clean.equals("RECEIVED", ignoreCase = true)) {
                         type = "Income"
                     }
-
                     if (clean.matches(Regex("^[0-9A-Za-z]{10,24}$")) && referenceId == null) {
                         referenceId = clean
-                    } else if (clean.length > 3 && description.isEmpty() && !clean.contains("₹")) {
+                    } else if (clean.length > 3 && description.isEmpty() && !clean.contains("₹") && !clean.contains("Date", ignoreCase = true)) {
                         description = clean
                     }
                 }
@@ -279,6 +255,32 @@ object StatementParser {
             totalExpensePaise = totalExp,
             transactions = parsedList
         )
+    }
+
+    private fun cleanDateToken(token: String): String {
+        return token
+            .replace("\"", "")
+            .replace("IST", "")
+            .replace("UTC", "")
+            .replace("\u00A0", " ")
+            .replace("am", "AM")
+            .replace("pm", "PM")
+            .trim()
+    }
+
+    private fun parseTimestampString(rawDate: String): Long {
+        if (rawDate.isBlank() || rawDate.length < 6) return -1L
+
+        for (fmt in dateFormats) {
+            runCatching {
+                val parsed = fmt.parse(rawDate)
+                if (parsed != null) {
+                    return parsed.time
+                }
+            }
+        }
+
+        return extractTimestampFromRawString(rawDate)
     }
 
     private fun extractTimestampFromRawString(raw: String): Long {
