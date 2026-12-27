@@ -1,0 +1,54 @@
+package com.tj.expensetracker
+
+import com.tj.expensetracker.importstatement.StatementParser
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+
+class StatementParserTest {
+
+    @Test
+    fun testParseCsvStatement_validCsv() {
+        val csv = """
+            Date,Type,Amount,Description,Reference
+            2026-02-20 14:30:00,Expense,₹250.00,Zomato Food Order,UPI1234567890
+            2026-02-20 18:00:00,Income,₹10000.00,Freelance Payment,UPI0987654321
+        """.trimIndent()
+
+        val inputStream = ByteArrayInputStream(csv.toByteArray())
+        val preview = StatementParser.parseCsvStatement(inputStream)
+
+        assertEquals(2, preview.totalDetected)
+        assertEquals(2, preview.validCount)
+        assertEquals(0, preview.duplicateCount)
+        assertEquals(1000000L, preview.totalIncomePaise)
+        assertEquals(25000L, preview.totalExpensePaise)
+
+        val first = preview.transactions[0]
+        assertEquals(25000L, first.amountPaise)
+        assertEquals("Expense", first.type)
+        assertEquals("Food", first.category)
+        assertEquals("Zomato Food Order", first.note)
+        assertEquals("UPI1234567890", first.referenceId)
+    }
+
+    @Test
+    fun testParseCsvStatement_duplicateDetection() {
+        val csv = """
+            Date,Type,Amount,Description,Reference
+            2026-02-20 14:30:00,Expense,₹250.00,Zomato Food Order,DUP_REF_1234
+        """.trimIndent()
+
+        val inputStream = ByteArrayInputStream(csv.toByteArray())
+        val existing = setOf("DUP_REF_1234")
+        val preview = StatementParser.parseCsvStatement(inputStream, existingReferenceIds = existing)
+
+        assertEquals(1, preview.totalDetected)
+        assertEquals(0, preview.validCount)
+        assertEquals(1, preview.duplicateCount)
+        assertTrue(preview.transactions[0].isDuplicate)
+        assertFalse(preview.transactions[0].isSelected)
+    }
+}

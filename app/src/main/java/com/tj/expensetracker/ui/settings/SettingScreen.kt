@@ -14,9 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.EventRepeat
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Style
@@ -57,7 +62,12 @@ fun SettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     visualStyle: AppVisualStyle,
     onVisualStyleChange: (AppVisualStyle) -> Unit,
-    onDataManagementClick: () -> Unit
+    onDataManagementClick: () -> Unit,
+    onNavigateToBudgets: (() -> Unit)? = null,
+    onNavigateToSavingsGoals: (() -> Unit)? = null,
+    onNavigateToRecurring: (() -> Unit)? = null,
+    onNavigateToImportStatement: (() -> Unit)? = null,
+    onNavigateToCalendar: (() -> Unit)? = null
 ) {
     var showThemeDialog by remember { mutableStateOf(false) }
     var showCurrencyDialog by remember { mutableStateOf(false) }
@@ -72,7 +82,7 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Settings & Preferences",
+                        text = "Settings & Features",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -95,8 +105,79 @@ fun SettingsScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Planning & Features Section
+                    item {
+                        Text(
+                            text = "Financial Tools & Planning",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    if (onNavigateToBudgets != null) {
+                        item {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.PieChart,
+                                title = "Budget Management",
+                                subtitle = "Set monthly spending & category limits",
+                                onClick = onNavigateToBudgets
+                            )
+                        }
+                    }
+
+                    if (onNavigateToSavingsGoals != null) {
+                        item {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.Savings,
+                                title = "Savings Goals",
+                                subtitle = "Track targets for laptop, emergency, or major purchases",
+                                onClick = onNavigateToSavingsGoals
+                            )
+                        }
+                    }
+
+                    if (onNavigateToRecurring != null) {
+                        item {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.EventRepeat,
+                                title = "Recurring Reminders",
+                                subtitle = "Rent, subscriptions, and regular income reminders",
+                                onClick = onNavigateToRecurring
+                            )
+                        }
+                    }
+
+                    if (onNavigateToImportStatement != null) {
+                        item {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.FileOpen,
+                                title = "Import Statement (PhonePe / Bank)",
+                                subtitle = "Import CSV payment statements 100% locally",
+                                onClick = onNavigateToImportStatement
+                            )
+                        }
+                    }
+
+                    if (onNavigateToCalendar != null) {
+                        item {
+                            SettingsRow(
+                                isGlass = isGlass,
+                                icon = Icons.Default.CalendarMonth,
+                                title = "Financial Calendar",
+                                subtitle = "View daily income, expense, and payment timeline",
+                                onClick = onNavigateToCalendar
+                            )
+                        }
+                    }
+
                     // Preferences Section
                     item {
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             text = "Preferences",
                             style = MaterialTheme.typography.titleMedium,

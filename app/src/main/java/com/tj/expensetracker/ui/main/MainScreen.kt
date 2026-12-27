@@ -56,7 +56,12 @@ fun MainScreen(
     visualStyle: AppVisualStyle,
     onVisualStyleChange: (AppVisualStyle) -> Unit,
     onNavigateToAddTransaction: () -> Unit,
-    onEditTransaction: (TransactionEntity) -> Unit = {}
+    onEditTransaction: (TransactionEntity) -> Unit = {},
+    onNavigateToBudgets: (() -> Unit)? = null,
+    onNavigateToSavingsGoals: (() -> Unit)? = null,
+    onNavigateToRecurring: (() -> Unit)? = null,
+    onNavigateToImportStatement: (() -> Unit)? = null,
+    onNavigateToCalendar: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -213,7 +218,12 @@ fun MainScreen(
                             onVisualStyleChange = onVisualStyleChange,
                             onDataManagementClick = {
                                 showDataManagementDialog = true
-                            }
+                            },
+                            onNavigateToBudgets = onNavigateToBudgets,
+                            onNavigateToSavingsGoals = onNavigateToSavingsGoals,
+                            onNavigateToRecurring = onNavigateToRecurring,
+                            onNavigateToImportStatement = onNavigateToImportStatement,
+                            onNavigateToCalendar = onNavigateToCalendar
                         )
                     }
                     3 -> {

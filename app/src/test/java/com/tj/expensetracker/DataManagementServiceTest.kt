@@ -51,6 +51,11 @@ class DataManagementServiceTest {
         val dummyDatabase = object : AppDatabase() {
             override fun transactionDao(): TransactionDao = dummyTransactionDao
             override fun balanceDao(): BalanceDao = dummyBalanceDao
+            override fun budgetDao(): com.tj.expensetracker.data.dao.BudgetDao = throw NotImplementedError()
+            override fun savingsGoalDao(): com.tj.expensetracker.data.dao.SavingsGoalDao = throw NotImplementedError()
+            override fun recurringTransactionDao(): com.tj.expensetracker.data.dao.RecurringTransactionDao = throw NotImplementedError()
+            override fun accountDao(): com.tj.expensetracker.data.dao.AccountDao = throw NotImplementedError()
+            override fun transferDao(): com.tj.expensetracker.data.dao.TransferDao = throw NotImplementedError()
             override fun createOpenHelper(config: androidx.room.DatabaseConfiguration) = throw NotImplementedError()
             override fun createInvalidationTracker() = throw NotImplementedError()
             override fun clearAllTables() = throw NotImplementedError()
