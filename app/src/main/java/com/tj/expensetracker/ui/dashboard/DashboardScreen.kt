@@ -1,8 +1,7 @@
 package com.tj.expensetracker.ui.dashboard
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,18 +13,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,18 +48,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tj.expensetracker.data.entity.TransactionEntity
+import com.tj.expensetracker.data.model.CategoryConfig
 import com.tj.expensetracker.ui.components.EmptyStateWidget
 import com.tj.expensetracker.ui.components.FinanceBalanceCard
 import com.tj.expensetracker.ui.components.FinanceSummaryCard
 import com.tj.expensetracker.ui.components.TransactionListItem
 import com.tj.expensetracker.ui.theme.AppVisualStyle
+import com.tj.expensetracker.ui.theme.ExpenseRed
+import com.tj.expensetracker.ui.theme.ExpenseRedDark
 import com.tj.expensetracker.ui.theme.GlassBackground
+import com.tj.expensetracker.ui.theme.IncomeGreen
+import com.tj.expensetracker.ui.theme.IncomeGreenDark
+import com.tj.expensetracker.ui.theme.LocalIsDarkTheme
+import com.tj.expensetracker.util.CurrencyFormatter
 import com.tj.expensetracker.viewmodel.TransactionViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -62,16 +80,17 @@ fun DashboardScreen(
     transactions: List<TransactionEntity>,
     viewModel: TransactionViewModel,
     onAddTransaction: () -> Unit,
+    onEditTransaction: (TransactionEntity) -> Unit = {},
     onAnalytics: () -> Unit,
     onBalance: () -> Unit,
     onDeleteTransaction: (TransactionEntity) -> Unit,
     visualStyle: AppVisualStyle
 ) {
-    var transactionToDelete by remember {
-        mutableStateOf<TransactionEntity?>(null)
-    }
+    var transactionToDelete by remember { mutableStateOf<TransactionEntity?>(null) }
 
     val bankBalance by viewModel.balance.collectAsStateWithLifecycle()
+    val filterState by viewModel.transactionFilter.collectAsStateWithLifecycle()
+    val displayTransactions by viewModel.filteredTransactions.collectAsStateWithLifecycle()
 
     val totalIncome = transactions
         .filter { it.type == "Income" }
@@ -81,10 +100,11 @@ fun DashboardScreen(
         .filter { it.type == "Expense" }
         .sumOf { it.amount }
 
-    // Current Balance formula preserved
+    // Current Balance = Bank Balance + Income - Expense
     val currentBalance = bankBalance + totalIncome - totalExpense
 
     val isGlass = visualStyle == AppVisualStyle.GLASS
+    val isDark = LocalIsDarkTheme.current ?: false
 
     val greeting = remember {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -97,6 +117,37 @@ fun DashboardScreen(
 
     val currentDate = remember {
         SimpleDateFormat("EEEE, dd MMM", Locale.getDefault()).format(Date())
+    }
+
+    var categoryMenuExpanded by remember { mutableStateOf(false) }
+
+    // Group transactions by Date Header (e.g., Today, Yesterday, dd MMM yyyy)
+    val groupedTransactions = remember(displayTransactions) {
+        val todayCal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val yesterdayCal = (todayCal.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_MONTH, -1)
+        }
+
+        displayTransactions.groupBy { tx ->
+            val txCal = Calendar.getInstance().apply {
+                timeInMillis = tx.timestamp
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+
+            when {
+                txCal.timeInMillis == todayCal.timeInMillis -> "Today"
+                txCal.timeInMillis == yesterdayCal.timeInMillis -> "Yesterday"
+                else -> SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()).format(Date(tx.timestamp))
+            }
+        }
     }
 
     Scaffold(
@@ -158,7 +209,7 @@ fun DashboardScreen(
                         )
                     }
 
-                    // 2. Income & Expense Cards
+                    // 2. Income & Expense Summary Cards
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -182,17 +233,117 @@ fun DashboardScreen(
                         }
                     }
 
-                    // 3. Transactions Section Header
+                    // 3. Search & Filter Bar Section
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            // Search Field
+                            OutlinedTextField(
+                                value = filterState.searchQuery,
+                                onValueChange = { viewModel.setSearchQuery(it) },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Search category, note, account...") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Search,
+                                        contentDescription = "Search"
+                                    )
+                                },
+                                trailingIcon = {
+                                    if (filterState.searchQuery.isNotEmpty()) {
+                                        IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear search")
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                                )
+                            )
+
+                            // Quick Filter Chips Row
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Type Filters
+                                listOf("All", "Expense", "Income").forEach { type ->
+                                    FilterChip(
+                                        selected = filterState.typeFilter == type,
+                                        onClick = { viewModel.setTypeFilter(type) },
+                                        label = { Text(type) }
+                                    )
+                                }
+
+                                // Category Dropdown Filter Chip
+                                Box {
+                                    FilterChip(
+                                        selected = filterState.categoryFilter != "All",
+                                        onClick = { categoryMenuExpanded = true },
+                                        label = {
+                                            Text(
+                                                if (filterState.categoryFilter == "All") "Category: All"
+                                                else "Category: ${filterState.categoryFilter}"
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.FilterList,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    )
+
+                                    DropdownMenu(
+                                        expanded = categoryMenuExpanded,
+                                        onDismissRequest = { categoryMenuExpanded = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("All Categories") },
+                                            onClick = {
+                                                viewModel.setCategoryFilter("All")
+                                                categoryMenuExpanded = false
+                                            }
+                                        )
+                                        (CategoryConfig.EXPENSE_CATEGORIES + CategoryConfig.INCOME_CATEGORIES).distinct().forEach { cat ->
+                                            DropdownMenuItem(
+                                                text = { Text(cat) },
+                                                onClick = {
+                                                    viewModel.setCategoryFilter(cat)
+                                                    categoryMenuExpanded = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Reset Filters Action
+                                if (filterState.isFiltered()) {
+                                    TextButton(onClick = { viewModel.resetFilters() }) {
+                                        Text("Reset Filters", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 4. Section Header
                     item {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp, bottom = 4.dp),
+                                .padding(top = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Recent Transactions",
+                                text = if (filterState.isFiltered()) "Filtered Transactions (${displayTransactions.size})" else "Transactions History",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -210,28 +361,76 @@ fun DashboardScreen(
                         }
                     }
 
-                    // 4. Transactions List or Empty State
-                    if (transactions.isEmpty()) {
+                    // 5. Date Grouped Transactions List or Empty State
+                    if (displayTransactions.isEmpty()) {
                         item {
                             EmptyStateWidget(
-                                title = "No Transactions Yet",
-                                description = "Keep track of your spending and income by adding your first transaction.",
+                                title = if (filterState.isFiltered()) "No Matching Transactions" else "No Transactions Yet",
+                                description = if (filterState.isFiltered()) "Try adjusting your search query or filter options." else "Keep track of your spending and income by adding your first transaction.",
                                 visualStyle = visualStyle,
-                                icon = Icons.Default.AccountBalanceWallet,
-                                actionLabel = "+ Add First Transaction",
-                                onActionClick = onAddTransaction
+                                icon = Icons.Default.Receipt,
+                                actionLabel = if (filterState.isFiltered()) "Reset Filters" else "+ Add Transaction",
+                                onActionClick = if (filterState.isFiltered()) {
+                                    { viewModel.resetFilters() }
+                                } else {
+                                    onAddTransaction
+                                }
                             )
                         }
                     } else {
-                        items(
-                            items = transactions,
-                            key = { transaction -> transaction.id }
-                        ) { transaction ->
-                            TransactionListItem(
-                                transaction = transaction,
-                                onDelete = { transactionToDelete = transaction },
-                                visualStyle = visualStyle
-                            )
+                        groupedTransactions.forEach { (dateHeader, dayTransactions) ->
+                            val dayIncome = dayTransactions.filter { it.type == "Income" }.sumOf { it.amount }
+                            val dayExpense = dayTransactions.filter { it.type == "Expense" }.sumOf { it.amount }
+
+                            // Date Group Header
+                            item(key = "header_$dateHeader") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp, bottom = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = dateHeader,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (dayIncome > 0L) {
+                                            Text(
+                                                text = "+${CurrencyFormatter.formatInr(dayIncome)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isDark) IncomeGreenDark else IncomeGreen
+                                            )
+                                        }
+                                        if (dayExpense > 0L) {
+                                            Text(
+                                                text = "-${CurrencyFormatter.formatInr(dayExpense)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isDark) ExpenseRedDark else ExpenseRed
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Day Transactions List
+                            items(
+                                items = dayTransactions,
+                                key = { transaction -> transaction.id }
+                            ) { transaction ->
+                                TransactionListItem(
+                                    transaction = transaction,
+                                    onDelete = { transactionToDelete = transaction },
+                                    onEdit = { onEditTransaction(transaction) },
+                                    visualStyle = visualStyle
+                                )
+                            }
                         }
                     }
                 }
@@ -249,7 +448,7 @@ fun DashboardScreen(
         }
     }
 
-    // Delete confirmation dialog
+    // Delete Confirmation Dialog
     if (transactionToDelete != null) {
         AlertDialog(
             onDismissRequest = { transactionToDelete = null },

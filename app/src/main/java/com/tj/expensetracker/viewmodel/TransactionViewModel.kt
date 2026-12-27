@@ -6,11 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.tj.expensetracker.data.entity.AnalyticsFilter
 import com.tj.expensetracker.data.entity.CategoryExpense
 import com.tj.expensetracker.data.entity.DailyExpense
+import com.tj.expensetracker.data.entity.DateFilterOption
 import com.tj.expensetracker.data.entity.TransactionEntity
+import com.tj.expensetracker.data.entity.TransactionFilter
 import com.tj.expensetracker.data.repository.TransactionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -54,12 +57,91 @@ class TransactionViewModel(
         }
     }
 
+    fun updateTransaction(
+        id: Int,
+        amount: Long,
+        type: String,
+        category: String,
+        account: String,
+        note: String?,
+        timestamp: Long = System.currentTimeMillis()
+    ) {
+        val transaction = TransactionEntity(
+            id = id,
+            amount = amount,
+            type = type,
+            timestamp = timestamp,
+            category = category,
+            account = account,
+            note = note
+        )
+
+        viewModelScope.launch {
+            repository.updateTransaction(transaction)
+        }
+    }
+
     fun deleteTransaction(
         transaction: TransactionEntity
     ) {
         viewModelScope.launch {
             repository.deleteTransaction(transaction)
         }
+    }
+
+    // =========================
+    // SEARCH & ADVANCED FILTERING
+    // =========================
+
+    private val _transactionFilter = MutableStateFlow(TransactionFilter())
+    val transactionFilter: StateFlow<TransactionFilter> = _transactionFilter.asStateFlow()
+
+    val filteredTransactions: StateFlow<List<TransactionEntity>> =
+        combine(transactions, _transactionFilter) { list, filter ->
+            if (!filter.isFiltered()) {
+                list
+            } else {
+                list.filter { filter.matches(it) }
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    fun setSearchQuery(query: String) {
+        _transactionFilter.value = _transactionFilter.value.copy(searchQuery = query)
+    }
+
+    fun setTypeFilter(type: String) {
+        _transactionFilter.value = _transactionFilter.value.copy(typeFilter = type)
+    }
+
+    fun setCategoryFilter(category: String) {
+        _transactionFilter.value = _transactionFilter.value.copy(categoryFilter = category)
+    }
+
+    fun setAccountFilter(account: String) {
+        _transactionFilter.value = _transactionFilter.value.copy(accountFilter = account)
+    }
+
+    fun setDateFilterOption(option: DateFilterOption, customStart: Long? = null, customEnd: Long? = null) {
+        _transactionFilter.value = _transactionFilter.value.copy(
+            dateFilterOption = option,
+            customStartDate = customStart,
+            customEndDate = customEnd
+        )
+    }
+
+    fun setAmountRangeFilter(minPaise: Long?, maxPaise: Long?) {
+        _transactionFilter.value = _transactionFilter.value.copy(
+            minAmountPaise = minPaise,
+            maxAmountPaise = maxPaise
+        )
+    }
+
+    fun resetFilters() {
+        _transactionFilter.value = TransactionFilter()
     }
 
     // =========================

@@ -51,6 +51,12 @@ class TransactionRepository(
         transactionDao.insertTransaction(transaction)
     }
 
+    suspend fun updateTransaction(
+        transaction: TransactionEntity
+    ) {
+        transactionDao.updateTransaction(transaction)
+    }
+
     suspend fun deleteTransaction(
         transaction: TransactionEntity
     ) {

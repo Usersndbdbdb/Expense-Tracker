@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.tj.expensetracker.data.entity.TransactionEntity
+import com.tj.expensetracker.data.model.CategoryConfig
 import com.tj.expensetracker.ui.components.FinanceChipGroup
 import com.tj.expensetracker.ui.components.FinancePrimaryButton
 import com.tj.expensetracker.ui.components.FinanceTextField
@@ -41,16 +43,44 @@ import com.tj.expensetracker.viewmodel.TransactionViewModel
 @Composable
 fun AddTransactionScreen(
     viewModel: TransactionViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    transactionToEdit: TransactionEntity? = null
 ) {
-    var amount by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var transactionType by remember { mutableStateOf("Expense") }
-    var category by remember { mutableStateOf("Food") }
-    var account by remember { mutableStateOf("Cash") }
+    val isEditMode = transactionToEdit != null
+
+    var amount by remember(transactionToEdit) {
+        mutableStateOf(
+            if (transactionToEdit != null) {
+                CurrencyFormatter.formatInr(transactionToEdit.amount, includeSymbol = false)
+            } else ""
+        )
+    }
+
+    var transactionType by remember(transactionToEdit) {
+        mutableStateOf(transactionToEdit?.type ?: "Expense")
+    }
+
+    var category by remember(transactionToEdit, transactionType) {
+        mutableStateOf(
+            if (transactionToEdit != null && transactionToEdit.type == transactionType) {
+                transactionToEdit.category
+            } else {
+                CategoryConfig.getCategoriesForType(transactionType).firstOrNull() ?: "Other"
+            }
+        )
+    }
+
+    var account by remember(transactionToEdit) {
+        mutableStateOf(transactionToEdit?.account ?: "Cash")
+    }
+
+    var note by remember(transactionToEdit) {
+        mutableStateOf(transactionToEdit?.note.orEmpty())
+    }
+
     var isSubmitting by remember { mutableStateOf(false) }
 
-    val categories = listOf("Food", "Travel", "Other")
+    val categories = CategoryConfig.getCategoriesForType(transactionType)
     val accounts = listOf("Cash", "UPI", "Bank")
 
     val amountPaise = CurrencyFormatter.rupeesToPaise(amount)
@@ -61,7 +91,7 @@ fun AddTransactionScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Add Transaction",
+                        text = if (isEditMode) "Edit Transaction" else "Add Transaction",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -100,7 +130,6 @@ fun AddTransactionScreen(
                 FinanceTextField(
                     value = amount,
                     onValueChange = { input ->
-                        // Allow numbers and single decimal point
                         if (input.isEmpty() || input.matches(Regex("^\\d*\\.?\\d{0,2}$"))) {
                             amount = input
                         }
@@ -123,7 +152,10 @@ fun AddTransactionScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 FinanceTypeSelector(
                     selectedType = transactionType,
-                    onTypeSelected = { transactionType = it }
+                    onTypeSelected = { newType ->
+                        transactionType = newType
+                        category = CategoryConfig.getCategoriesForType(newType).firstOrNull() ?: "Other"
+                    }
                 )
             }
 
@@ -182,19 +214,31 @@ fun AddTransactionScreen(
             // Action Buttons
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FinancePrimaryButton(
-                    text = "Save Transaction",
+                    text = if (isEditMode) "Update Transaction" else "Save Transaction",
                     enabled = isValidAmount && !isSubmitting,
                     onClick = {
                         if (isValidAmount && amountPaise != null && !isSubmitting) {
                             isSubmitting = true
 
-                            viewModel.addTransaction(
-                                amount = amountPaise,
-                                type = transactionType,
-                                category = category,
-                                account = account,
-                                note = note.ifBlank { null }
-                            )
+                            if (isEditMode && transactionToEdit != null) {
+                                viewModel.updateTransaction(
+                                    id = transactionToEdit.id,
+                                    amount = amountPaise,
+                                    type = transactionType,
+                                    category = category,
+                                    account = account,
+                                    note = note.ifBlank { null },
+                                    timestamp = transactionToEdit.timestamp
+                                )
+                            } else {
+                                viewModel.addTransaction(
+                                    amount = amountPaise,
+                                    type = transactionType,
+                                    category = category,
+                                    account = account,
+                                    note = note.ifBlank { null }
+                                )
+                            }
                             onBack()
                         }
                     }

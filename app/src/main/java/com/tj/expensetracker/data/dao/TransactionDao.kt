@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import androidx.room.OnConflictStrategy
 import com.tj.expensetracker.data.entity.CategoryExpense
 import com.tj.expensetracker.data.entity.TransactionEntity
@@ -18,6 +19,10 @@ interface TransactionDao {
 
     @Insert
     suspend fun insertTransaction(transaction: TransactionEntity)
+
+    @Update
+    suspend fun updateTransaction(transaction: TransactionEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTransactions(
         transactions: List<TransactionEntity>

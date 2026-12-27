@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tj.expensetracker.data.database.AppDatabase
+import com.tj.expensetracker.data.entity.TransactionEntity
 import com.tj.expensetracker.data.repository.DataManagementService
 import com.tj.expensetracker.data.repository.TransactionRepository
 import com.tj.expensetracker.ui.analytics.AnalyticsScreen
@@ -54,7 +55,8 @@ fun MainScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     visualStyle: AppVisualStyle,
     onVisualStyleChange: (AppVisualStyle) -> Unit,
-    onNavigateToAddTransaction: () -> Unit
+    onNavigateToAddTransaction: () -> Unit,
+    onEditTransaction: (TransactionEntity) -> Unit = {}
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -154,6 +156,7 @@ fun MainScreen(
                             transactions = transactions,
                             viewModel = transactionViewModel,
                             onAddTransaction = onNavigateToAddTransaction,
+                            onEditTransaction = onEditTransaction,
                             onAnalytics = { selectedTab = 1 },
                             onBalance = { selectedTab = 3 },
                             onDeleteTransaction = { transaction ->

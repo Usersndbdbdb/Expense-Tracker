@@ -12,13 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Fastfood
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,10 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tj.expensetracker.data.entity.TransactionEntity
+import com.tj.expensetracker.data.model.CategoryConfig
 import com.tj.expensetracker.ui.theme.AppVisualStyle
 import com.tj.expensetracker.ui.theme.ExpenseContainerDark
 import com.tj.expensetracker.ui.theme.ExpenseContainerLight
@@ -51,7 +46,8 @@ fun TransactionListItem(
     transaction: TransactionEntity,
     onDelete: () -> Unit,
     visualStyle: AppVisualStyle,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null
 ) {
     val isDark = LocalIsDarkTheme.current ?: false
     val isIncome = transaction.type == "Income"
@@ -68,7 +64,7 @@ fun TransactionListItem(
         if (isDark) ExpenseContainerDark else ExpenseContainerLight
     }
 
-    val icon = getCategoryIcon(transaction.category)
+    val icon = CategoryConfig.getCategoryIcon(transaction.category)
     val formattedDate = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date(transaction.timestamp))
     val formattedAmount = CurrencyFormatter.formatInr(transaction.amount, includeSymbol = true)
 
@@ -131,7 +127,7 @@ fun TransactionListItem(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
                     text = if (isIncome) "+$formattedAmount" else "-$formattedAmount",
@@ -140,29 +136,32 @@ fun TransactionListItem(
                     color = accentColor
                 )
 
+                if (onEdit != null) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit Transaction",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
                         contentDescription = "Delete Transaction",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
         }
-    }
-}
-
-private fun getCategoryIcon(category: String): ImageVector {
-    return when (category.lowercase()) {
-        "food" -> Icons.Default.Fastfood
-        "travel" -> Icons.Default.DirectionsCar
-        "shopping" -> Icons.Default.ShoppingBag
-        "bills" -> Icons.Default.ReceiptLong
-        "salary", "income" -> Icons.Default.Payments
-        else -> Icons.Default.Category
     }
 }

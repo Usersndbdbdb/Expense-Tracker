@@ -3,9 +3,9 @@ package com.tj.expensetracker.ui.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,14 +25,14 @@ sealed class NavTab(val title: String, val icon: ImageVector) {
     data object Home : NavTab("Home", Icons.Default.Home)
     data object Analysis : NavTab("Analysis", Icons.Default.Analytics)
     data object Settings : NavTab("Settings", Icons.Default.Settings)
-    data object Me : NavTab("Me", Icons.Default.Person)
+    data object Balance : NavTab("Balance", Icons.Default.AccountBalanceWallet)
 }
 
 val navTabs = listOf(
     NavTab.Home,
     NavTab.Analysis,
     NavTab.Settings,
-    NavTab.Me
+    NavTab.Balance
 )
 
 @Composable
