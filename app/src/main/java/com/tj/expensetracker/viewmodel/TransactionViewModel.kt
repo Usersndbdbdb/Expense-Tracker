@@ -41,12 +41,13 @@ class TransactionViewModel(
         type: String,
         category: String,
         account: String,
-        note: String?
+        note: String?,
+        timestamp: Long = System.currentTimeMillis()
     ) {
         val transaction = TransactionEntity(
             amount = amount,
             type = type,
-            timestamp = System.currentTimeMillis(),
+            timestamp = timestamp,
             category = category,
             account = account,
             note = note

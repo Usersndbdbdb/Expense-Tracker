@@ -321,7 +321,8 @@ fun StatementImportScreen(
                                             type = tx.type,
                                             category = tx.category,
                                             account = tx.account,
-                                            note = tx.note
+                                            note = tx.note,
+                                            timestamp = tx.timestamp
                                         )
                                     }
                                     Toast.makeText(context, "Successfully imported ${selected.size} transactions!", Toast.LENGTH_LONG).show()
