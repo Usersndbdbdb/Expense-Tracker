@@ -6,6 +6,7 @@ import java.io.InputStream
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -47,30 +48,38 @@ object StatementParser {
         val parsedList = mutableListOf<ParsedStatementTransaction>()
 
         val dateFormats = listOf(
-            // PhonePe & GPay Date-Time Formats
-            SimpleDateFormat("MMM dd, yyyy hh:mm:ss a", Locale.US),
-            SimpleDateFormat("MMM dd, yyyy, hh:mm:ss a", Locale.US),
-            SimpleDateFormat("MMM dd, yyyy hh:mm a", Locale.US),
-            SimpleDateFormat("MMM dd, yyyy, hh:mm a", Locale.US),
-            SimpleDateFormat("MMM d, yyyy hh:mm:ss a", Locale.US),
-            SimpleDateFormat("MMM d, yyyy, hh:mm:ss a", Locale.US),
-            SimpleDateFormat("MMM d, yyyy hh:mm a", Locale.US),
-            SimpleDateFormat("MMM d, yyyy, hh:mm a", Locale.US),
-            SimpleDateFormat("dd MMM yyyy, hh:mm:ss a", Locale.US),
-            SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US),
-            SimpleDateFormat("dd MMM yyyy hh:mm a", Locale.US),
-            SimpleDateFormat("dd-MMM-yyyy, hh:mm a", Locale.US),
-            SimpleDateFormat("dd-MMM-yyyy hh:mm a", Locale.US),
+            // Single & Double Digit Hours (h:mm:ss a / h:mm a)
+            SimpleDateFormat("MMM dd, yyyy h:mm:ss a", Locale.US),
+            SimpleDateFormat("MMM dd, yyyy, h:mm:ss a", Locale.US),
+            SimpleDateFormat("MMM d, yyyy h:mm:ss a", Locale.US),
+            SimpleDateFormat("MMM d, yyyy, h:mm:ss a", Locale.US),
+            SimpleDateFormat("MMM dd, yyyy h:mm a", Locale.US),
+            SimpleDateFormat("MMM dd, yyyy, h:mm a", Locale.US),
+            SimpleDateFormat("MMM d, yyyy h:mm a", Locale.US),
+            SimpleDateFormat("MMM d, yyyy, h:mm a", Locale.US),
 
-            // PhonePe & Bank Date-Only Formats
+            SimpleDateFormat("dd MMM yyyy, h:mm:ss a", Locale.US),
+            SimpleDateFormat("dd MMM yyyy h:mm:ss a", Locale.US),
+            SimpleDateFormat("dd MMM yyyy, h:mm a", Locale.US),
+            SimpleDateFormat("dd MMM yyyy h:mm a", Locale.US),
+            SimpleDateFormat("d MMM yyyy, h:mm a", Locale.US),
+            SimpleDateFormat("d MMM yyyy h:mm a", Locale.US),
+
+            SimpleDateFormat("dd-MMM-yyyy, h:mm a", Locale.US),
+            SimpleDateFormat("dd-MMM-yyyy h:mm a", Locale.US),
+            SimpleDateFormat("dd-MMM-yyyy, h:mm:ss a", Locale.US),
+            SimpleDateFormat("dd-MMM-yyyy h:mm:ss a", Locale.US),
+
+            // Date-Only Formats
             SimpleDateFormat("MMM dd, yyyy", Locale.US),
             SimpleDateFormat("MMM d, yyyy", Locale.US),
             SimpleDateFormat("dd MMM yyyy", Locale.US),
             SimpleDateFormat("d MMM yyyy", Locale.US),
             SimpleDateFormat("dd-MMM-yyyy", Locale.US),
             SimpleDateFormat("dd-MMM-yy", Locale.US),
+            SimpleDateFormat("MMM-dd-yyyy", Locale.US),
 
-            // ISO & Numeric Date-Time Formats
+            // ISO & Numeric Formats
             SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US),
             SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US),
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US),
@@ -79,13 +88,17 @@ object StatementParser {
             SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US),
             SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.US),
             SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US),
+            SimpleDateFormat("MM/dd/yyyy HH:mm:ss", Locale.US),
+            SimpleDateFormat("MM/dd/yyyy HH:mm", Locale.US),
 
             // Numeric Date-Only Formats
             SimpleDateFormat("yyyy-MM-dd", Locale.US),
             SimpleDateFormat("dd/MM/yyyy", Locale.US),
             SimpleDateFormat("dd-MM-yyyy", Locale.US),
+            SimpleDateFormat("MM/dd/yyyy", Locale.US),
             SimpleDateFormat("dd/MM/yy", Locale.US),
             SimpleDateFormat("dd-MM-yy", Locale.US),
+            SimpleDateFormat("MM/dd/yy", Locale.US),
             SimpleDateFormat("yyyy/MM/dd", Locale.US)
         )
 
@@ -144,6 +157,7 @@ object StatementParser {
                         .replace("\"", "")
                         .replace("IST", "")
                         .replace("UTC", "")
+                        .replace("\u00A0", " ")
                         .trim()
 
                     for (fmt in dateFormats) {
@@ -154,6 +168,10 @@ object StatementParser {
                             }
                         }
                         if (timestamp != -1L) break
+                    }
+
+                    if (timestamp == -1L) {
+                        timestamp = extractTimestampFromRawString(rawDate)
                     }
                 }
 
@@ -183,6 +201,7 @@ object StatementParser {
                         .replace("\"", "")
                         .replace("IST", "")
                         .replace("UTC", "")
+                        .replace("\u00A0", " ")
                         .trim()
 
                     if (timestamp == -1L) {
@@ -194,6 +213,10 @@ object StatementParser {
                                 }
                             }
                             if (timestamp != -1L) break
+                        }
+                        if (timestamp == -1L) {
+                            val regexTs = extractTimestampFromRawString(clean)
+                            if (regexTs != -1L) timestamp = regexTs
                         }
                     }
 
@@ -256,6 +279,67 @@ object StatementParser {
             totalExpensePaise = totalExp,
             transactions = parsedList
         )
+    }
+
+    private fun extractTimestampFromRawString(raw: String): Long {
+        val months = mapOf(
+            "jan" to 0, "feb" to 1, "mar" to 2, "apr" to 3, "may" to 4, "jun" to 5,
+            "jul" to 6, "aug" to 7, "sep" to 8, "oct" to 9, "nov" to 10, "dec" to 11
+        )
+
+        val clean = raw.lowercase().replace("\u00A0", " ").trim()
+
+        val m1 = Regex("([a-z]{3})\\s+(\\d{1,2}),?\\s+(\\d{4})").find(clean)
+        if (m1 != null) {
+            val monStr = m1.groupValues[1]
+            val day = m1.groupValues[2].toIntOrNull() ?: 1
+            val year = m1.groupValues[3].toIntOrNull() ?: 2024
+            val monthIdx = months[monStr]
+            if (monthIdx != null) {
+                val cal = Calendar.getInstance()
+                cal.clear()
+                cal.set(year, monthIdx, day, 12, 0, 0)
+                return cal.timeInMillis
+            }
+        }
+
+        val m2 = Regex("(\\d{1,2})[-/\\s]+([a-z]{3})[-/\\s]+(\\d{4})").find(clean)
+        if (m2 != null) {
+            val day = m2.groupValues[1].toIntOrNull() ?: 1
+            val monStr = m2.groupValues[2]
+            val year = m2.groupValues[3].toIntOrNull() ?: 2024
+            val monthIdx = months[monStr]
+            if (monthIdx != null) {
+                val cal = Calendar.getInstance()
+                cal.clear()
+                cal.set(year, monthIdx, day, 12, 0, 0)
+                return cal.timeInMillis
+            }
+        }
+
+        val m3 = Regex("(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})").find(clean)
+        if (m3 != null) {
+            val year = m3.groupValues[1].toInt()
+            val month = m3.groupValues[2].toInt() - 1
+            val day = m3.groupValues[3].toInt()
+            val cal = Calendar.getInstance()
+            cal.clear()
+            cal.set(year, month, day, 12, 0, 0)
+            return cal.timeInMillis
+        }
+
+        val m4 = Regex("(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})").find(clean)
+        if (m4 != null) {
+            val day = m4.groupValues[1].toInt()
+            val month = m4.groupValues[2].toInt() - 1
+            val year = m4.groupValues[3].toInt()
+            val cal = Calendar.getInstance()
+            cal.clear()
+            cal.set(year, month, day, 12, 0, 0)
+            return cal.timeInMillis
+        }
+
+        return -1L
     }
 
     private fun inferCategoryFromDescription(desc: String): String {
