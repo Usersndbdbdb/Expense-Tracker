@@ -14,16 +14,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 
 @Composable
 fun AnimatedPopItem(
     modifier: Modifier = Modifier,
+    isVisibleInViewport: Boolean = true,
+    delayMillis: Int = 0,
     content: @Composable () -> Unit
 ) {
-    var isVisible by remember { mutableStateOf(false) }
+    var isTriggered by remember { mutableStateOf(false) }
 
     val scale by animateFloatAsState(
-        targetValue = if (isVisible) 1f else 0.88f,
+        targetValue = if (isTriggered) 1f else 0.88f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
@@ -32,13 +35,13 @@ fun AnimatedPopItem(
     )
 
     val alpha by animateFloatAsState(
-        targetValue = if (isVisible) 1f else 0f,
+        targetValue = if (isTriggered) 1f else 0f,
         animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
         label = "PopAlpha"
     )
 
     val translationY by animateFloatAsState(
-        targetValue = if (isVisible) 0f else 40f,
+        targetValue = if (isTriggered) 0f else 40f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
@@ -46,8 +49,13 @@ fun AnimatedPopItem(
         label = "PopTranslationY"
     )
 
-    LaunchedEffect(Unit) {
-        isVisible = true
+    LaunchedEffect(isVisibleInViewport) {
+        if (isVisibleInViewport && !isTriggered) {
+            if (delayMillis > 0) {
+                delay(delayMillis.toLong())
+            }
+            isTriggered = true
+        }
     }
 
     Box(

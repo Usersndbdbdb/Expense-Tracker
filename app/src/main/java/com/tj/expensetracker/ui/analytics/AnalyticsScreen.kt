@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,6 +40,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tj.expensetracker.analytics.AnalyticsCalculator
@@ -93,6 +94,13 @@ fun AnalyticsScreen(
     var selectedPeriod by remember { mutableStateOf(AnalyticsPeriod.THIS_MONTH) }
 
     val dateRangePickerState = rememberDateRangePickerState()
+
+    val listState = rememberLazyListState()
+    val visibleKeys by remember {
+        derivedStateOf {
+            listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }.toSet()
+        }
+    }
 
     // Calculate dates & analytics bounds
     val (startBound, endBound) = remember(selectedPeriod, analyticsFilter) {
@@ -246,12 +254,13 @@ fun AnalyticsScreen(
         ) {
             val content: @Composable () -> Unit = {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 90.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Date Period Selector Dropdown
-                    item {
+                    item(key = "period_selector") {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
                                 onClick = { filterMenuExpanded = true },
@@ -360,8 +369,8 @@ fun AnalyticsScreen(
                     }
 
                     // Financial Summary Metrics Cards Grid
-                    item {
-                        AnimatedPopItem {
+                    item(key = "summary_grid") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("summary_grid"), delayMillis = 0) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -410,8 +419,8 @@ fun AnalyticsScreen(
                     }
 
                     // Net Savings & Savings Rate Card
-                    item {
-                        AnimatedPopItem {
+                    item(key = "net_savings") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("net_savings"), delayMillis = 100) {
                             FinanceSurface(
                                 visualStyle = visualStyle,
                                 modifier = Modifier.fillMaxWidth()
@@ -470,8 +479,8 @@ fun AnalyticsScreen(
                     }
 
                     // Secondary Financial Indicators (Avg Daily Expense & Avg Transaction Value)
-                    item {
-                        AnimatedPopItem {
+                    item(key = "secondary_indicators") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("secondary_indicators"), delayMillis = 150) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -521,8 +530,8 @@ fun AnalyticsScreen(
 
                     // Period-over-Period Comparison Banner
                     if (prevStart > 0L) {
-                        item {
-                            AnimatedPopItem {
+                        item(key = "period_comparison") {
+                            AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("period_comparison"), delayMillis = 200) {
                                 FinanceSurface(
                                     visualStyle = visualStyle,
                                     modifier = Modifier.fillMaxWidth()
@@ -567,8 +576,8 @@ fun AnalyticsScreen(
                         }
                     }
 
-                    // Daily Spending Trend Chart
-                    item {
+                    // Daily Spending Trend Chart Header & Chart
+                    item(key = "daily_trend_header") {
                         Text(
                             text = "Daily Spending Trend",
                             style = MaterialTheme.typography.titleMedium,
@@ -577,19 +586,21 @@ fun AnalyticsScreen(
                         )
                     }
 
-                    item {
-                        FinanceSurface(
-                            visualStyle = visualStyle,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                SpendingTrendChart(dailyExpenses = dailyExpenses)
+                    item(key = "daily_trend_chart") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("daily_trend_chart"), delayMillis = 0) {
+                            FinanceSurface(
+                                visualStyle = visualStyle,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    SpendingTrendChart(dailyExpenses = dailyExpenses)
+                                }
                             }
                         }
                     }
 
-                    // Expense Category Breakdown
-                    item {
+                    // Expense Category Breakdown Header & Chart
+                    item(key = "expense_breakdown_header") {
                         Text(
                             text = "Expense Category Breakdown",
                             style = MaterialTheme.typography.titleMedium,
@@ -598,13 +609,15 @@ fun AnalyticsScreen(
                         )
                     }
 
-                    item {
-                        FinanceSurface(
-                            visualStyle = visualStyle,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
-                                ExpensePieChart(categoryExpenses = categoryExpenses)
+                    item(key = "expense_breakdown_chart") {
+                        AnimatedPopItem(isVisibleInViewport = visibleKeys.contains("expense_breakdown_chart"), delayMillis = 0) {
+                            FinanceSurface(
+                                visualStyle = visualStyle,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(20.dp)) {
+                                    ExpensePieChart(categoryExpenses = categoryExpenses)
+                                }
                             }
                         }
                     }
