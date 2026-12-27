@@ -26,9 +26,9 @@ fun AnimatedPopItem(
     var isTriggered by remember { mutableStateOf(false) }
 
     val scale by animateFloatAsState(
-        targetValue = if (isTriggered) 1f else 0.88f,
+        targetValue = if (isTriggered) 1f else 0.82f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioHighBouncy,
             stiffness = Spring.StiffnessLow
         ),
         label = "PopScale"
@@ -36,14 +36,14 @@ fun AnimatedPopItem(
 
     val alpha by animateFloatAsState(
         targetValue = if (isTriggered) 1f else 0f,
-        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
         label = "PopAlpha"
     )
 
     val translationY by animateFloatAsState(
-        targetValue = if (isTriggered) 0f else 40f,
+        targetValue = if (isTriggered) 0f else 45f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioHighBouncy,
             stiffness = Spring.StiffnessLow
         ),
         label = "PopTranslationY"
